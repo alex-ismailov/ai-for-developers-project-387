@@ -1,38 +1,154 @@
-# Календарь звонков (продолжение)
+# Календарь звонков
 
+![hexlet-check](https://github.com/alex-ismailov/ai-for-developers-project-387/actions/workflows/hexlet-check.yml/badge.svg)
 
-[![hexlet-check](https://github.com/alex-ismailov/ai-for-developers-project-387/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/alex-ismailov/ai-for-developers-project-387/actions)
-
-Интегрируйте работу агентов в GitHub проект
+Разработайте совместно с ИИ сервис для бронирования календаря
 
 Учебный проект Хекслета: https://ru.hexlet.io/programs/ai-for-developers
 Как это должно работать: https://files.hexlet.app/a/2ipc5m
 
-## Стек
+## Stack
 
-- Разное
+- Backend: Python, FastAPI, SQLModel, uv
+- Frontend: Next.js 16, React 19, TypeScript, Tailwind 4 + daisyUI 5, next-intl
+- Tooling: mise, pnpm, oxlint/oxfmt, steiger (FSD), Vitest, Ruff, hk
 
-## Установка
-
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+## Setup
 
 ```bash
 git clone https://github.com/alex-ismailov/ai-for-developers-project-387.git
 cd ai-for-developers-project-387
+cp .env.example .env
 ```
 
-## Использование
+## Prerequisites
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+- [mise](https://mise.jdx.dev/) — installs Node 24, pnpm, Python, uv, hk and gh from `mise.toml`.
+- Postgres reachable through `DATABASE_URL` in `.env`. The Dev Container starts it for you.
+- Playwright's Chromium system libraries. The Dev Container bakes them into `Dockerfile.dev`; CI installs them with `playwright install --with-deps`. On a bare Linux host without root, `mise run web:e2e` unpacks the missing Debian packages into `~/.cache/playwright-system-deps` on first run.
+
+## Dev Container
+
+Development happens inside the container. In VS Code/Cursor (Dev Containers extension):
+
+- **Reopen in Container** — open the existing container (builds on first run).
+- **Rebuild and Reopen in Container** — rebuild the image and reopen.
+- **Rebuild and Reopen in Container without cache** — full rebuild (no cache) and reopen.
+
+## Run (inside the container)
+
+```bash
+mise run install        # API + web + contract deps
+mise run dev:all        # API + web together, logs in one terminal
+mise run api:dev        # FastAPI :8000
+mise run web:dev        # Next.js :3000
+mise run contract:build # compile the TypeSpec contract to OpenAPI 3 JSON
+mise run web:sdk        # generate TS client from the TypeSpec-derived OpenAPI contract
+mise run contract:check # fail if the committed SDK is stale vs the contract
+mise run api:migrate    # apply Alembic migrations
+mise run check          # all checks below
+```
+
+### GitHub CLI (`gh`)
+
+After **Rebuild and Reopen**, if `gh auth status` is not ok:
+
+```
+gh auth login    # GitHub.com
+gh auth status
+gh repo view
+```
+
+### SSH (git over SSH from the container)
+
+`origin` uses SSH (`git fetch` / `pull` / `push`). Keep your key on the **host**; the Dev Container forwards the agent into the container.
+
+On the host:
+
+```bash
+ssh-add -l                 # key already in the agent?
+ssh-add ~/.ssh/<your-key>  # if not — add your key
+ssh -T git@github.com      # Hi <user>! ...
+```
+
+In the container:
+
+```bash
+ssh -T git@github.com      # same Hi <user>!
+```
+
+### Checks
+
+```bash
+mise run api:lint        # Ruff lint + format check
+mise run api:typecheck   # ty check
+mise run api:deps        # deptry
+mise run api:test        # pytest against calendar_test (migrates + reseeds first)
+mise run web:lint        # oxlint + steiger + oxfmt --check
+mise run web:format      # oxfmt (write)
+mise run web:typecheck   # pnpm type-check
+mise run web:test        # Vitest
+mise run web:smoke       # build + start + GET /
+mise run web:e2e         # Playwright, against a live api + web + calendar_e2e
+mise run check:pre-push  # all checks except web:e2e (used by the pre-push hook)
+mise run contract:check  # regenerate the SDK and fail on drift from the commit
+mise run ci:lint         # jactionlint for workflows
+```
+
+`mise run web:e2e` builds and starts the real API and web app on ports 8010/3010 against the `calendar_e2e` database, then runs the Playwright specs. It does not stub booking API responses. The first local run downloads Chromium and, if the system libraries are missing, unpacks them into the user cache. `mise run check` includes this browser test; the pre-push hook runs `mise run check:pre-push`, which is the same set without E2E, so pushing does not need a browser. The full `mise run check` stays in CI.
+
+- Frontend: http://localhost:3000
+- API: http://localhost:8000/docs
+
+## Исходные материалы первого проекта
+
+Приложение перенесено из [ai-for-developers-project-386](https://github.com/alex-ismailov/ai-for-developers-project-386).
+
+- [Спецификация](https://github.com/alex-ismailov/ai-for-developers-project-386/issues/12)
+- [Карта решений](https://github.com/alex-ismailov/ai-for-developers-project-386/issues/5)
+- Архитектурные решения: [docs/adr/](docs/adr/)
+- Глоссарий: [GLOSSARY.md](GLOSSARY.md)
+
+## Ветки и релиз
+
+`main` — production, `develop` — интеграция. Фичи и багфиксы идут в `develop`; релиз — через `release/<version>` в `main`, затем back-merge `main` в `develop`. Railway деплоит только `main`.
+
+## Deploy
+
+Публичный сервис первого проекта: https://calendar-production-19b96f6b.up.railway.app
+
+Приложение — один Docker-образ. Next.js слушает `$PORT`, API — `127.0.0.1:8000`. База — Neon Postgres; `DATABASE_URL` задаётся в Railway Variables и не коммитится. Миграции применяются pre-deploy command `alembic upgrade head`.
+
+Данные хранятся в Neon и при перезапуске контейнера не сбрасываются. База создаётся пустой; типы встреч создаются через интерфейс владельца.
+
+### Локальный запуск без публичного сервиса
+
+```bash
+cp .env.example .env
+mise run install
+mise run api:migrate
+mise run dev:all
+```
+
+Затем открыть http://localhost:3000 (API: http://localhost:8000/docs).
+
+### MCP Railway
+
+Конфиг — [.opencode/opencode.json](.opencode/opencode.json). В репозитории нет токена и нет файла сессии. Нужен Railway CLI ≥ 5.44.0.
+
+1. Установить Railway CLI: https://docs.railway.com/guides/cli
+2. Войти: `railway login` (без браузера — `railway login --browserless`).
+3. OpenCode подхватит конфиг автоматически (при необходимости `/reload`) и запустит `railway mcp local`.
+
+Документация: https://docs.railway.com/ai/mcp-server.
 
 ---
 
-<details>
-<summary>Автоматические тесты Хекслета</summary>
+Автоматические тесты Хекслета
 
 Тесты запускаются на каждый коммит. За запуск отвечает файл `.github/workflows/hexlet-check.yml` — не удаляйте и не переименовывайте ни его, ни репозиторий.
 
-</details>
+
 
 ## О Хекслете
 

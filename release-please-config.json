@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "834916988e1fb95cf9ea51ac9d9b17ca0368289f",
+  "packages": {
+    "apps/api": {
+      "release-type": "python",
+      "package-name": "calendar-api",
+      "extra-files": [
+        {
+          "type": "toml",
+          "path": "uv.lock",
+          "jsonpath": "$.package[?(@.name.value=='calendar-api')].version"
+        }
+      ]
+    },
+    "apps/web": {
+      "release-type": "node"
+    },
+    "contract": {
+      "release-type": "node"
+    }
+  }
+}

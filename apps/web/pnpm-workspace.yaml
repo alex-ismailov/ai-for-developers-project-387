@@ -1,0 +1,16 @@
+allowBuilds:
+  '@parcel/watcher': true
+  '@swc/core': true
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+
+minimumReleaseAgeExclude:
+  - 'next@16.5.0'
+  - '@next/*'
+  - 'caniuse-lite'
+  - 'electron-to-chromium'
+  - 'update-browserslist-db'
+
+patchedDependencies:
+  '@wrksz/themes@1.0.0': patches/@wrksz-themes@1.0.0.patch

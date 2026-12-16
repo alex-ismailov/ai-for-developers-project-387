@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+@plugin "daisyui" {
+  themes:
+    light --default,
+    dark --prefersdark;
+}
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --default-transition-duration: 300ms;
+}
+
+:root {
+  --header-h: calc(var(--spacing) * 14);
+  --page-pb: calc(var(--spacing) * 4);
+}
+
+@utility flex-x {
+  @apply flex flex-row;
+}
+
+@utility flex-y {
+  @apply flex flex-col;
+}
+
+@utility flex-y-grow {
+  @apply flex min-h-0 grow flex-col;
+}
+
+@utility header-h {
+  @apply h-(--header-h);
+}
+
+@utility slot-page-h {
+  height: calc(100dvh - var(--header-h));
+}
+
+@utility page-pb {
+  @apply pb-(--page-pb);
+}

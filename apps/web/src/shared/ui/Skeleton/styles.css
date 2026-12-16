@@ -1,0 +1,12 @@
+@keyframes skeleton-custom {
+  0% {
+    background-position: var(--skeleton-from);
+  }
+  to {
+    background-position: var(--skeleton-to);
+  }
+}
+
+.skeleton-custom {
+  animation-name: skeleton-custom;
+}

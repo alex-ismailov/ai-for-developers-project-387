@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["-opencode.provider.vllm"],
+  "mcp": {
+    "servers": {
+      "railway": {
+        "type": "local",
+        "command": ["railway", "mcp", "local"],
+        "enabled": true
+      }
+    }
+  }
+}

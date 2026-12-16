@@ -1,0 +1,51 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+hooks {
+  ["pre-commit"] {
+    steps {
+      ["api-lint"] {
+        dir = "apps/api"
+        glob = "**/*.py"
+        check = "mise exec -- uv run ruff check {{files}} && mise exec -- uv run ruff format --check {{files}}"
+      }
+      ["web-oxlint"] {
+        dir = "apps/web"
+        glob = "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
+        check = new Command {
+          argv = List("mise", "exec", "--", "pnpm", "exec", "oxlint", "--no-error-on-unmatched-pattern", "{{files}}")
+        }
+      }
+      ["web-oxfmt"] {
+        dir = "apps/web"
+        glob = "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css,md,mdx,yaml,yml}"
+        check = new Command {
+          argv = List("mise", "exec", "--", "pnpm", "exec", "oxfmt", "--check", "--no-error-on-unmatched-pattern", "{{files}}")
+        }
+      }
+      ["web-steiger"] {
+        dir = "apps/web"
+        glob = List("src/**/*.{js,jsx,ts,tsx}", "app/**/*.{js,jsx,ts,tsx}", "steiger.config.mjs")
+        check = "mise exec -- pnpm exec steiger ./src && mise exec -- pnpm exec steiger ./app"
+      }
+      ["ci-lint"] {
+        glob = ".github/workflows/*.yml"
+        check = "mise run ci:lint"
+      }
+    }
+  }
+  ["commit-msg"] {
+    steps {
+      ["conventional-commit"] = Builtins.check_conventional_commit
+    }
+  }
+  ["pre-push"] {
+    steps {
+      ["check"] {
+        // The full check includes Playwright, which needs a browser and system
+        // libraries; keep that in CI so a local push never needs Chromium.
+        check = "mise run check:pre-push"
+      }
+    }
+  }
+}

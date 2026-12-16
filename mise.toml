@@ -1,0 +1,183 @@
+[settings]
+experimental = true
+
+[hooks]
+postinstall = "hk install"
+
+[tools]
+node = "24"
+python = "3.15"
+uv = "0.13.9"
+pnpm = "12.25.1"
+pitchfork = "2.36.0"
+hk = "2.15.0"
+jactionlint = "2.7.0"
+shellcheck = "0.11.0"
+gh = "2.106.0"
+railway = "5.81.1"  # Railway CLI for deployment and MCP
+
+[tasks.install]
+description = "Install API + web deps"
+run = """
+uv sync --project apps/api --locked
+pnpm install --frozen-lockfile --dir apps/web
+pnpm install --frozen-lockfile --dir contract
+"""
+
+[tasks."api:lock"]
+description = "Fail if apps/api/uv.lock is stale vs pyproject.toml"
+run = "uv lock --check --project apps/api"
+
+[tasks."api:dev"]
+description = "Run FastAPI dev server"
+dir = "apps/api"
+run = "uv run fastapi dev --host 0.0.0.0 --port 8000"
+
+[tasks."api:lint"]
+description = "Lint + format (Ruff)"
+dir = "apps/api"
+run = "uv run ruff check . && uv run ruff format --check ."
+
+[tasks."api:typecheck"]
+dir = "apps/api"
+run = "uv run ty check app"
+
+[tasks."api:migrate"]
+description = "Apply Alembic migrations to DATABASE_URL"
+dir = "apps/api"
+run = "./scripts/ensure-database.sh && uv run alembic upgrade head"
+
+[tasks."api:test"]
+description = "Pytest against calendar_test derived from DATABASE_URL"
+dir = "apps/api"
+run = '''
+export DATABASE_URL="$(uv run python -m app.database_url calendar_test)"
+./scripts/ensure-database.sh && uv run alembic upgrade head && uv run pytest -q
+'''
+
+[tasks."api:deps"]
+dir = "apps/api"
+run = "uv run deptry ."
+
+[tasks."web:dev"]
+description = "Run Next.js dev server"
+dir = "apps/web"
+run = "pnpm dev"
+
+[tasks."dev:all"]
+description = "Run API + web together, all logs in one terminal"
+dir = "apps/web"
+run = "pnpm dev:all"
+
+# `web:sdk` rewrites `src/shared/api`; every web task reads it, so wait for the
+# generated client instead of racing a concurrent `contract:check`.
+[tasks."web:lint"]
+description = "Lint (oxlint + steiger FSD) + format check (oxfmt)"
+dir = "apps/web"
+wait_for = ["contract:check"]
+run = "pnpm lint && pnpm format:check"
+
+[tasks."web:format"]
+description = "Format web sources (oxfmt)"
+dir = "apps/web"
+run = "pnpm format"
+
+# `next typegen` writes `.next/types` and rewrites `next-env.d.ts`; `next build`
+# in `web:smoke`/`web:e2e` cleans and rewrites the same shared state. Serialize
+# the Next.js tasks so a build cannot delete typegen's route types mid-run.
+[tasks."web:typecheck"]
+dir = "apps/web"
+wait_for = ["contract:check"]
+run = "pnpm type-check"
+
+[tasks."web:test"]
+description = "Frontend smoke (Vitest)"
+dir = "apps/web"
+wait_for = ["contract:check"]
+run = "pnpm test"
+
+[tasks."web:smoke"]
+description = "Frontend e2e smoke (build + start + GET /)"
+dir = "apps/web"
+wait_for = ["web:typecheck"]
+run = "pnpm smoke"
+
+[tasks."contract:build"]
+description = "Compile the TypeSpec contract to OpenAPI 3 JSON"
+dir = "contract"
+run = "pnpm run build"
+
+[tasks."web:sdk"]
+description = "Generate TS client from the TypeSpec-derived OpenAPI contract"
+dir = "apps/web"
+depends = ["contract:build"]
+run = "pnpm sdk"
+
+[tasks."contract:check"]
+description = "Fail if the committed generated SDK is stale vs the TypeSpec contract"
+# Regenerate into the real output dir (the generator overwrites it), then fail
+# if that differs from what is committed. `contract/dist` is gitignored build
+# output, so only the committed `apps/web/src/shared/api` can drift.
+depends = ["web:sdk"]
+run = '''
+git diff --exit-code -- apps/web/src/shared/api || {
+  echo "Generated SDK is stale. Run 'mise run web:sdk' and commit the result." >&2
+  exit 1
+}
+test -z "$(git ls-files --others --exclude-standard -- apps/web/src/shared/api)" || {
+  echo "Generated SDK has untracked files. Run 'mise run web:sdk' and commit them." >&2
+  exit 1
+}
+'''
+
+[tasks."web:e2e"]
+description = "Playwright E2E (api + web against calendar_e2e)"
+dir = "apps/web"
+# Both smoke and e2e run `next build`, which type-checks through `next-env.d.ts`.
+# Serialize them instead of letting two builds rewrite that file at once.
+wait_for = ["web:smoke"]
+# CI (bare ubuntu-latest, passwordless sudo, $CI set by GitHub Actions) needs
+# --with-deps to install Chromium's system libraries. The Dev Container already
+# bakes those same libraries into Dockerfile.dev and has no sudo
+# (devcontainer.json: "sudoers": false), so both there and in a rootless
+# sandbox a plain browser-binary install is enough: `playwright-local.mjs`
+# unpacks the missing Debian packages into a user cache when needed.
+run = '''
+if [ -n "$CI" ]; then
+  pnpm exec playwright install --with-deps chromium
+else
+  pnpm exec playwright install chromium
+fi
+pnpm e2e
+'''
+
+[tasks."ci:lint"]
+description = "Lint GitHub Actions workflows"
+run = "jactionlint"
+
+[tasks.check]
+description = "Lint + format + typecheck + deps + smoke + e2e + workflows (API + web + CI)"
+depends = [
+  "api:lint", "api:lock", "api:typecheck", "api:deps", "api:test",
+  "contract:check",
+  "web:lint", "web:typecheck", "web:test", "web:smoke", "web:e2e",
+  "ci:lint",
+]
+
+# Pre-push has to work without a browser: the Playwright dependency install and
+# Chromium launch belong to `check` (CI), not to every local push. Keep the same
+# checks otherwise so a push cannot skip lint/typecheck/tests/smoke.
+[tasks."check:pre-push"]
+description = "All checks except Playwright E2E (pre-push; CI runs the full check)"
+depends = [
+  "api:lint", "api:lock", "api:typecheck", "api:deps", "api:test",
+  "contract:check",
+  "web:lint", "web:typecheck", "web:test", "web:smoke",
+  "ci:lint",
+]
+
+[daemons.api]
+task = "api:dev"
+
+[daemons.web]
+task = "web:dev"

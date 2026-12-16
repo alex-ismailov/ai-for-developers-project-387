@@ -1,0 +1,48 @@
+name: calendar
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    image: calendar:dev
+    container_name: calendar-app
+    env_file:
+      - .env
+    volumes:
+      - .:/app:cached
+      - api_venv:/app/apps/api/.venv
+      - node_modules:/app/apps/web/node_modules
+      - pnpm_store:/app/.pnpm-store
+    command: sleep infinity
+    stdin_open: true
+    tty: true
+    mem_limit: 8g
+    depends_on:
+      calendar-db:
+        condition: service_healthy
+
+  calendar-db:
+    image: postgres:18-alpine
+    container_name: calendar-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: calendar_dev
+    volumes:
+      - calendar_db:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready --host=127.0.0.1 --username=postgres --dbname=calendar_dev",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  calendar_db:
+  api_venv:
+  node_modules:
+  pnpm_store:

@@ -1,0 +1,299 @@
+/*
+ * Uses daisyUI --size-field; fallback is daisyUI's default when the token is missing (same idea as input.css).
+ */
+:root {
+  --rdp-size-field-fallback: 0.25rem;
+}
+
+/*
+ * Unlayered on purpose: react-day-picker/style.css is unlayered. Any @layer rules
+ * lose to it regardless of specificity (CSS cascade layers), so sizing would never apply.
+ */
+.react-day-picker.rdp-root {
+  --rdp-sf: var(--size-field, var(--rdp-size-field-fallback));
+  --rdp-dropdown-gap: calc(var(--rdp-sf) * 2);
+  /* --rdp-animation_duration: 0.3s; */
+  /* --rdp-animation_timing: cubic-bezier(0.4, 0, 0.2, 1); */
+}
+
+.react-day-picker.rdp-root.rdp-calendar-size-xs {
+  --rdp-input-lines: 6;
+  font-size: max(var(--font-size, 0.6875rem), 0.6875rem);
+}
+
+.react-day-picker.rdp-root.rdp-calendar-size-sm {
+  --rdp-input-lines: 8;
+  font-size: max(var(--font-size, 0.75rem), 0.75rem);
+}
+
+.react-day-picker.rdp-root.rdp-calendar-size-md {
+  --rdp-input-lines: 10;
+  font-size: max(var(--font-size, 0.875rem), 0.875rem);
+}
+
+.react-day-picker.rdp-root.rdp-calendar-size-lg {
+  --rdp-input-lines: 12;
+  font-size: max(var(--font-size, 1.125rem), 1.125rem);
+}
+
+.react-day-picker.rdp-root.rdp-calendar-size-xl {
+  --rdp-input-lines: 14;
+  font-size: max(var(--font-size, 1.375rem), 1.375rem);
+}
+
+.react-day-picker.rdp-root .rdp-day {
+  width: calc(var(--rdp-sf) * var(--rdp-input-lines, 10));
+  height: calc(var(--rdp-sf) * var(--rdp-input-lines, 10));
+  transition: none;
+}
+
+.react-day-picker.rdp-root .rdp-day_button {
+  width: calc(var(--rdp-sf) * var(--rdp-input-lines, 10));
+  height: calc(var(--rdp-sf) * var(--rdp-input-lines, 10));
+  border-radius: 100%;
+  transition: none;
+}
+
+.react-day-picker.rdp-root .rdp-day_button:hover {
+  background-color: color-mix(in oklab, var(--color-primary) 25%, var(--color-base-100));
+}
+
+.react-day-picker.rdp-root .rdp-day_button:disabled:hover,
+.react-day-picker.rdp-root .rdp-day_button[aria-disabled='true']:hover {
+  background-color: transparent;
+}
+
+.react-day-picker.rdp-root .rdp-week_number {
+  width: calc(var(--rdp-sf) * var(--rdp-input-lines, 10));
+  height: calc(var(--rdp-sf) * var(--rdp-input-lines, 10));
+}
+
+.react-day-picker.rdp-root .rdp-button_next,
+.react-day-picker.rdp-root .rdp-button_previous {
+  width: calc(var(--rdp-sf) * var(--rdp-input-lines, 10));
+  height: calc(var(--rdp-sf) * var(--rdp-input-lines, 10));
+}
+
+.react-day-picker.rdp-root .rdp-month_caption {
+  height: calc(var(--rdp-sf) * (var(--rdp-input-lines, 10) + 1));
+  align-items: center;
+  font-size: inherit;
+}
+
+.react-day-picker.rdp-root .rdp-nav {
+  inset-block-start: calc(var(--rdp-sf) * 2);
+  top: calc(var(--rdp-sf) * 2);
+  height: calc(var(--rdp-sf) * (var(--rdp-input-lines, 10) + 1));
+  padding-inline: calc(var(--rdp-sf) * 2);
+  align-items: center;
+}
+
+.react-day-picker.rdp-root .rdp-months {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: calc(var(--rdp-sf) * 8);
+  padding: calc(var(--rdp-sf) * 2);
+}
+
+.react-day-picker.rdp-root .rdp-weekday {
+  padding: calc(var(--rdp-sf) * 2) 0;
+}
+
+.react-day-picker.rdp-root .rdp-chevron {
+  width: calc(var(--rdp-sf) * 4);
+  height: calc(var(--rdp-sf) * 4);
+}
+
+.react-day-picker.rdp-root .rdp-selected {
+  font-size: inherit;
+  font-weight: bold;
+}
+
+.react-day-picker.rdp-root .rdp-selected .rdp-day_button {
+  border-radius: 100%;
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+.react-day-picker.rdp-root .rdp-selected .rdp-day_button:hover {
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+.react-day-picker.rdp-root .rdp-today:not(.rdp-outside):not(.rdp-selected) .rdp-day_button {
+  background: transparent;
+  color: var(--color-base-content);
+  border: 2px solid var(--color-primary);
+  border-radius: 100%;
+}
+
+.react-day-picker.rdp-root .rdp-today:not(.rdp-outside):not(.rdp-selected) .rdp-day_button:hover {
+  background: transparent;
+  color: var(--color-base-content);
+}
+
+.react-day-picker.rdp-root .rdp-range_start {
+  background: linear-gradient(
+    var(--rdp-gradient-direction, to right),
+    transparent 50%,
+    color-mix(in oklab, var(--color-primary) 25%, var(--color-base-100)) 50%
+  );
+}
+
+.react-day-picker.rdp-root .rdp-range_start .rdp-day_button {
+  border-radius: 100%;
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+.react-day-picker.rdp-root .rdp-range_start .rdp-day_button:hover {
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+.react-day-picker.rdp-root .rdp-range_middle {
+  background-color: color-mix(in oklab, var(--color-primary) 25%, var(--color-base-100));
+}
+
+.react-day-picker.rdp-root .rdp-range_middle .rdp-day_button {
+  border: unset;
+  border-radius: unset;
+  color: inherit;
+  background-color: transparent;
+}
+
+.react-day-picker.rdp-root .rdp-range_middle .rdp-day_button:hover {
+  background-color: color-mix(in oklab, var(--color-primary) 45%, var(--color-base-100));
+  border-radius: 100%;
+}
+
+.react-day-picker.rdp-root .rdp-range_end {
+  background: linear-gradient(
+    var(--rdp-gradient-direction, to right),
+    color-mix(in oklab, var(--color-primary) 25%, var(--color-base-100)) 50%,
+    transparent 50%
+  );
+}
+
+.react-day-picker.rdp-root .rdp-range_end .rdp-day_button {
+  border-radius: 100%;
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+.react-day-picker.rdp-root .rdp-range_end .rdp-day_button:hover {
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+.react-day-picker.rdp-root .rdp-range_start.rdp-range_end {
+  background: revert;
+}
+
+.react-day-picker.rdp-root .rdp-footer {
+  padding: calc(var(--rdp-sf) * 2);
+}
+
+/*
+@keyframes rdp-slide_in_left {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes rdp-slide_in_right {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes rdp-slide_out_left {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes rdp-slide_out_right {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.rdp-weeks_before_enter {
+  animation: rdp-slide_in_left var(--rdp-animation_duration) var(--rdp-animation_timing) forwards;
+}
+
+.rdp-weeks_before_exit {
+  animation: rdp-slide_out_left var(--rdp-animation_duration) var(--rdp-animation_timing) forwards;
+}
+
+.rdp-weeks_after_enter {
+  animation: rdp-slide_in_right var(--rdp-animation_duration) var(--rdp-animation_timing) forwards;
+}
+
+.rdp-weeks_after_exit {
+  animation: rdp-slide_out_right var(--rdp-animation_duration) var(--rdp-animation_timing) forwards;
+}
+
+.rdp-root[dir='rtl'] .rdp-weeks_after_enter {
+  animation: rdp-slide_in_left var(--rdp-animation_duration) var(--rdp-animation_timing) forwards;
+}
+
+.rdp-root[dir='rtl'] .rdp-weeks_before_exit {
+  animation: rdp-slide_out_right var(--rdp-animation_duration) var(--rdp-animation_timing) forwards;
+}
+
+.rdp-root[dir='rtl'] .rdp-weeks_before_enter {
+  animation: rdp-slide_in_right var(--rdp-animation_duration) var(--rdp-animation_timing) forwards;
+}
+
+.rdp-root[dir='rtl'] .rdp-weeks_after_exit {
+  animation: rdp-slide_out_left var(--rdp-animation_duration) var(--rdp-animation_timing) forwards;
+}
+
+@keyframes rdp-fade_in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rdp-fade_out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.rdp-caption_after_enter {
+  animation: rdp-fade_in var(--rdp-animation_duration) var(--rdp-animation_timing) forwards;
+}
+
+.rdp-caption_after_exit {
+  animation: rdp-fade_out var(--rdp-animation_duration) var(--rdp-animation_timing) forwards;
+}
+
+.rdp-caption_before_enter {
+  animation: rdp-fade_in var(--rdp-animation_duration) var(--rdp-animation_timing) forwards;
+}
+
+.rdp-caption_before_exit {
+  animation: rdp-fade_out var(--rdp-animation_duration) var(--rdp-animation_timing) forwards;
+}
+*/

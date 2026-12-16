@@ -1,0 +1,250 @@
+diff --git a/dist/shared/chunk-k5qsz7jk.js b/dist/shared/chunk-k5qsz7jk.js
+index 5ebbf54ee5283dc93c783de74acf80cc270fd145..4bbdaa2f891f5f67b98f5d8f5d384e0a5b05dd86 100644
+--- a/dist/shared/chunk-k5qsz7jk.js
++++ b/dist/shared/chunk-k5qsz7jk.js
+@@ -179,9 +179,9 @@ function applyThemeToDom({
+ }
+ 
+ // src/core/store.ts
+-var SERVER_SNAPSHOT = { theme: undefined, systemTheme: undefined };
+-function createThemeStore() {
+-  let state = { theme: undefined, systemTheme: undefined };
++function createThemeStore(initialTheme) {
++  const serverSnapshot = { theme: undefined, systemTheme: undefined };
++  let state = { theme: initialTheme, systemTheme: undefined };
+   const listeners = new Set;
+   function emit() {
+     for (const listener of listeners)
+@@ -204,7 +204,7 @@ function createThemeStore() {
+       return state;
+     },
+     getServerSnapshot() {
+-      return SERVER_SNAPSHOT;
++      return serverSnapshot;
+     },
+     setState(nextState) {
+       setState(nextState);
+@@ -242,7 +242,49 @@ function ClientThemeProvider({
+   cookieOptions
+ }) {
+   const resolvedDefault = defaultTheme ?? (enableSystem ? "system" : "light");
+-  const storeRef = useRef(createThemeStore());
++  const storeRef = useRef(null);
++  if (storeRef.current === null) {
++    const fromInitial =
++      initialTheme &&
++      (themes.includes(initialTheme) ||
++        (enableSystem && initialTheme === "system"))
++        ? initialTheme
++        : null;
++    const bootstrap = forcedTheme ?? fromInitial ?? resolvedDefault;
++    const created = createThemeStore(bootstrap);
++    if (typeof document !== "undefined") {
++      const mq =
++        enableSystem && typeof window.matchMedia === "function"
++          ? window.matchMedia("(prefers-color-scheme: dark)")
++          : null;
++      const sys = mq ? (mq.matches ? "dark" : "light") : undefined;
++      if (forcedTheme) {
++        created.setState({ theme: forcedTheme, systemTheme: sys });
++      } else {
++        let stored = null;
++        try {
++          stored = readStoredTheme(storage, storageKey);
++        } catch {}
++        const fromStorage =
++          !followSystem &&
++          stored &&
++          (themes.includes(stored) || (enableSystem && stored === "system"))
++            ? stored
++            : null;
++        const cookieLike = storage === "cookie" || storage === "hybrid";
++        if (cookieLike) {
++          const initial = fromStorage ?? fromInitial ?? resolvedDefault;
++          created.setState({ theme: initial, systemTheme: sys });
++        } else if (initialTheme) {
++          created.setState({ theme: initialTheme, systemTheme: sys });
++        } else {
++          const initial = fromStorage ?? resolvedDefault;
++          created.setState({ theme: initial, systemTheme: sys });
++        }
++      }
++    }
++    storeRef.current = created;
++  }
+   const store = storeRef.current;
+   const {
+     getSnapshot,
+@@ -288,20 +330,54 @@ function ClientThemeProvider({
+     if (forcedTheme) {
+       setStoreTheme(forcedTheme);
+       applyToDom(forcedTheme);
+-    } else if (initialTheme) {
+-      setStoreTheme(initialTheme);
+-      applyToDom(initialTheme === "system" ? sys ?? "light" : initialTheme);
+-      try {
+-        writeStoredTheme(storage, storageKey, String(initialTheme), cookieOptions);
+-      } catch {}
+     } else {
+       let stored = null;
+       try {
+         stored = readStoredTheme(storage, storageKey);
+       } catch {}
+-      const initial = !followSystem && stored && (themes.includes(stored) || enableSystem && stored === "system") ? stored : resolvedDefault;
+-      setStoreState({ theme: initial, systemTheme: sys });
+-      applyToDom(initial === "system" ? sys ?? "light" : initial);
++      const fromStorage =
++        !followSystem &&
++        stored &&
++        (themes.includes(stored) || (enableSystem && stored === "system"))
++          ? stored
++          : null;
++      const cookieLike = storage === "cookie" || storage === "hybrid";
++      if (cookieLike) {
++        const fromInitial =
++          initialTheme &&
++          (themes.includes(initialTheme) ||
++            (enableSystem && initialTheme === "system"))
++            ? initialTheme
++            : null;
++        const initial = fromStorage ?? fromInitial ?? resolvedDefault;
++        setStoreState({ theme: initial, systemTheme: sys });
++        applyToDom(initial === "system" ? (sys ?? "light") : initial);
++        if (!fromStorage && fromInitial) {
++          try {
++            writeStoredTheme(
++              storage,
++              storageKey,
++              String(fromInitial),
++              cookieOptions,
++            );
++          } catch {}
++        }
++      } else if (initialTheme) {
++        setStoreTheme(initialTheme);
++        applyToDom(initialTheme === "system" ? (sys ?? "light") : initialTheme);
++        try {
++          writeStoredTheme(
++            storage,
++            storageKey,
++            String(initialTheme),
++            cookieOptions,
++          );
++        } catch {}
++      } else {
++        const initial = fromStorage ?? resolvedDefault;
++        setStoreState({ theme: initial, systemTheme: sys });
++        applyToDom(initial === "system" ? (sys ?? "light") : initial);
++      }
+     }
+     if (!mq)
+       return;
+@@ -337,13 +413,30 @@ function ClientThemeProvider({
+   ]);
+   useEffect(() => {
+     const domWindow = getDomWindow();
+-    if (!domWindow)
+-      return;
++    if (!domWindow) return;
+     const handler = () => {
+-      const { theme: theme2, systemTheme: systemTheme2 } = getSnapshot();
+-      const resolved = forcedTheme ?? (theme2 === "system" || theme2 === undefined ? systemTheme2 : theme2);
+-      if (resolved)
+-        applyToDom(resolved);
++      if (forcedTheme) {
++        applyToDom(forcedTheme);
++        return;
++      }
++      let stored = null;
++      try {
++        stored = readStoredTheme(storage, storageKey);
++      } catch {}
++      const fromStorage =
++        !followSystem &&
++        stored &&
++        (themes.includes(stored) || (enableSystem && stored === "system"))
++          ? stored
++          : null;
++      const nextTheme = fromStorage ?? getSnapshot().theme ?? resolvedDefault;
++      const { systemTheme: systemTheme2 } = getSnapshot();
++      setStoreTheme(nextTheme);
++      const resolved =
++        nextTheme === "system" || nextTheme === undefined
++          ? (systemTheme2 ?? "light")
++          : nextTheme;
++      if (resolved) applyToDom(resolved);
+     };
+     domWindow.addEventListener("pageshow", handler);
+     domWindow.addEventListener("popstate", handler);
+@@ -351,7 +444,18 @@ function ClientThemeProvider({
+       domWindow.removeEventListener("pageshow", handler);
+       domWindow.removeEventListener("popstate", handler);
+     };
+-  }, [applyToDom, forcedTheme, getSnapshot]);
++  }, [
++    applyToDom,
++    forcedTheme,
++    getSnapshot,
++    storage,
++    storageKey,
++    themes,
++    enableSystem,
++    followSystem,
++    resolvedDefault,
++    setStoreTheme,
++  ]);
+   useEffect(() => {
+     const domWindow = getDomWindow();
+     if (!domWindow)
+diff --git a/dist/shared/chunk-qtp33vv0.js b/dist/shared/chunk-qtp33vv0.js
+index 7b324d8e634b0f0fb33ad2e088a730496c72c3f8..a4409a63c4c77c7927299161110858219f2dfb33 100644
+--- a/dist/shared/chunk-qtp33vv0.js
++++ b/dist/shared/chunk-qtp33vv0.js
+@@ -12,8 +12,6 @@ function themeScript(storageKey, attribute, defaultTheme, enableSystem, enableCo
+   let theme;
+   if (forcedTheme) {
+     theme = forcedTheme;
+-  } else if (initialTheme && themes.includes(initialTheme)) {
+-    theme = initialTheme;
+   } else {
+     let stored = null;
+     if (!followSystem) {
+@@ -22,14 +20,35 @@ function themeScript(storageKey, attribute, defaultTheme, enableSystem, enableCo
+           const parts = `; ${document.cookie}`.split(`; ${storageKey}=`);
+           const encoded = parts.length > 1 ? parts.pop()?.split(";")[0] : null;
+           const fromCookie = encoded ? decodeURIComponent(encoded) : null;
+-          stored = storage === "hybrid" ? fromCookie ?? localStorage.getItem(storageKey) : fromCookie;
++          stored =
++            storage === "hybrid"
++              ? (fromCookie ?? localStorage.getItem(storageKey))
++              : fromCookie;
+         } else if (storage !== "none") {
+-          const store = storage === "localStorage" ? localStorage : sessionStorage;
++          const store =
++            storage === "localStorage" ? localStorage : sessionStorage;
+           stored = store.getItem(storageKey);
+         }
+       } catch {}
+     }
+-    theme = stored && (themes.includes(stored) || enableSystem && stored === "system") ? stored : defaultTheme;
++    const fromStorage =
++      stored && (themes.includes(stored) || (enableSystem && stored === "system"))
++        ? stored
++        : null;
++    const cookieLike = storage === "cookie" || storage === "hybrid";
++    if (cookieLike) {
++      const fromInitial =
++        initialTheme &&
++        (themes.includes(initialTheme) ||
++          (enableSystem && initialTheme === "system"))
++          ? initialTheme
++          : null;
++      theme = fromStorage ?? fromInitial ?? defaultTheme;
++    } else if (initialTheme && themes.includes(initialTheme)) {
++      theme = initialTheme;
++    } else {
++      theme = fromStorage ?? defaultTheme;
++    }
+   }
+   if (theme === "system") {
+     theme = enableSystem ? matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light" : defaultTheme;

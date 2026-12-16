@@ -1,0 +1,41 @@
+name: check
+on: [push]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Service containers on ubuntu-latest VM runners are reached via
+      # localhost with mapped ports, not docker-compose-dev.yaml's service
+      # name (calendar-db).
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/calendar_dev
+    services:
+      postgres:
+        image: postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: calendar_dev
+        ports:
+          - 5432:5432
+        # Mirrors docker-compose-dev.yaml's calendar-db healthcheck.
+        options: >-
+          --health-cmd "pg_isready --host=127.0.0.1 --username=postgres --dbname=calendar_dev"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
+      - run: mise run install
+      - run: mise run check
