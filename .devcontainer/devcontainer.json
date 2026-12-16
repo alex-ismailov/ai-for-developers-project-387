@@ -134,7 +134,7 @@
       "onAutoForward": "notify"
     }
   },
-  "postCreateCommand": "mise trust --yes && mise install --locked && mise run install && git config --global --add safe.directory /app && mkdir -p \"$HOME/.oh-my-zsh/custom/themes\" && cp .devcontainer/devcontainer.zsh-theme \"$HOME/.oh-my-zsh/custom/themes/devcontainer.zsh-theme\" && cp .devcontainer/aliases.zsh \"$HOME/.oh-my-zsh/custom/aliases.zsh\" && curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.4.3",
+  "postCreateCommand": "mise trust --yes && mise install --locked && mise run install && mise run api:migrate && git config --global --add safe.directory /app && mkdir -p \"$HOME/.oh-my-zsh/custom/themes\" && cp .devcontainer/devcontainer.zsh-theme \"$HOME/.oh-my-zsh/custom/themes/devcontainer.zsh-theme\" && cp .devcontainer/aliases.zsh \"$HOME/.oh-my-zsh/custom/aliases.zsh\" && curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.4.3",
 
   "postAttachCommand": "bash -c 'CLI=$(ls -td \"$HOME\"/.vscode-server/bin/*/bin/remote-cli \"$HOME\"/.cursor-server/bin/*/bin/remote-cli 2>/dev/null | head -n1); if [ -n \"$CLI\" ] && [ -x \"$CLI/code\" ]; then E=\"$CLI/code --wait\"; else E=\"code --wait\"; fi; git config --global core.editor \"$E\" || true; exit 0'",
   "remoteUser": "app"
