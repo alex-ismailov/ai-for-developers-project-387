@@ -1,12 +1,12 @@
-name: calendar
+name: calendar-387
 
 services:
   app:
     build:
       context: .
       dockerfile: Dockerfile.dev
-    image: calendar:dev
-    container_name: calendar-app
+    image: calendar-387:dev
+    container_name: calendar-app-387
     env_file:
       - .env
     volumes:
@@ -24,7 +24,7 @@ services:
 
   calendar-db:
     image: postgres:18-alpine
-    container_name: calendar-db
+    container_name: calendar-db-387
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

@@ -1,5 +1,5 @@
 {
-  "name": "calendar",
+  "name": "calendar-387",
   "dockerComposeFile": "../docker-compose-dev.yaml",
   "service": "app",
   "workspaceFolder": "/app",
