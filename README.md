@@ -30,9 +30,7 @@ The `.github/workflows/opencode.yml` workflow is triggered by comments:
 
 It runs only for the repository owner, collaborators, and organization members.
 Comments from bots and fork pull requests are rejected before agent secrets are used.
-The model is `deepseek/deepseek-flash` (DeepSeek V4.1 Flash) with the owner's DeepSeek
-API key from the `DEEPSEEK_API_KEY` secret. This differs from the lesson's OpenCode
-Console provider and `OPENCODE_API_KEY` secret because the Hexlet Students limit is exhausted.
+The model is `deepseek/deepseek-flash`.
 
 The agent reads the issue or PR, replies with a comment, and can create a spec and
 tickets or push a branch and open a PR. The reply appears in the discussion, the run
