@@ -73,7 +73,7 @@ jobs:
           COMMENT_BODY: ${{ github.event.comment.body }}
           OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
         run: |
-          timeout -k 10s 420s opencode run --standalone --auto --archived --model deepseek/deepseek-v4.1-flash "
+          timeout -k 10s 420s opencode run --standalone --auto --archived --model deepseek/deepseek-flash "
             You are the coding agent of the repository $GITHUB_REPOSITORY, started by GitHub Actions.
             A trusted human commented on issue or pull request #$NUMBER. The comment is your task.
             Read AGENTS.md first. Read the discussion with gh issue view $NUMBER --comments.
