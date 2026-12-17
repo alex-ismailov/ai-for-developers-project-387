@@ -32,6 +32,20 @@ Fix the root cause, not the symptom. Prefer correcting the source of a bug over 
 
 ## Agent skills
 
+### Issue workflow
+
+Specs and tickets for development work are created through the project skills,
+not by hand:
+
+- use `wayfinder` for a decision map;
+- use `to-spec` for a spec issue;
+- use `to-tickets` for implementation tickets.
+
+Invoke these skills when the user asks. Use direct `gh issue create` only for
+test or service issues, or when explicitly requested. Other issue operations
+follow `docs/agents/issue-tracker.md`; before creating an issue, verify the
+target repository.
+
 ### Issue tracker
 
 Issues and specs live as GitHub issues in `alex-ismailov/ai-for-developers-project-387` (via the `gh` CLI). See `docs/agents/issue-tracker.md`.

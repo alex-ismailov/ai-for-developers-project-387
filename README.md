@@ -21,6 +21,26 @@ cd ai-for-developers-project-387
 cp .env.example .env
 ```
 
+## OpenCode agent in GitHub Actions
+
+The `.github/workflows/opencode.yml` workflow is triggered by comments:
+
+- `issue_comment` of type `created` — the `/oc` and `/opencode` commands in an issue or PR;
+- `pull_request_review_comment` of type `created` — the same commands in a diff line thread.
+
+It runs only for the repository owner, collaborators, and organization members.
+Comments from bots and fork pull requests are rejected before agent secrets are used.
+The model is `deepseek/deepseek-v4.1-flash` with the owner's DeepSeek API key from
+the `DEEPSEEK_API_KEY` secret. This differs from the lesson's OpenCode Console
+provider and `OPENCODE_API_KEY` secret because the Hexlet Students limit is exhausted.
+
+The agent reads the issue or PR, replies with a comment, and can create a spec and
+tickets or push a branch and open a PR. The reply appears in the discussion, the run
+and log are in Actions → `opencode`, branches and PRs are pushed by the owner of
+`AGENT_GITHUB_TOKEN`, and commits are authored as `opencode-agent`.
+
+Invoke it with `/oc explain this issue` or `/opencode ...`.
+
 ## Prerequisites
 
 - [mise](https://mise.jdx.dev/) — installs Node 24, pnpm, Python, uv, hk and gh from `mise.toml`.
