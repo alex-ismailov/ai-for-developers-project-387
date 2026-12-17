@@ -39,6 +39,25 @@ and log are in Actions → `opencode`, branches and PRs are pushed by the owner 
 
 Invoke it with `/oc explain this issue` or `/opencode ...`.
 
+### Auto-triage of new issues
+
+The `.github/workflows/opencode-triage.yml` workflow runs on `issues` of type `opened`.
+It runs only for the repository owner, collaborators, and organization members; bot
+issues and issues already labelled `ready-for-agent` are skipped. Runs are serialized
+with one global concurrency group, the job times out after 10 minutes, and the agent
+step times out after 7 minutes.
+
+Because the `issues` event has no comment with a command, the instruction is passed
+in the text of `opencode run`. The model is `deepseek/deepseek-flash`, and the CLI is
+pinned to `@opencode/cli@2.5.1`. The agent reads the issue and codebase, checks the
+affected components, and posts a preliminary triage comment with questions when
+conditions are missing; it also applies `needs-info` or `needs-triage`. It does not
+change code or create specs and tickets.
+
+The job has `issues: write` and uses `GH_TOKEN` from `GITHUB_TOKEN`, so issues and
+comments created by the agent do not trigger another workflow run. Specs and tickets
+created by `to-spec` and `to-tickets` carry `ready-for-agent` and are not triaged again.
+
 ## Prerequisites
 
 - [mise](https://mise.jdx.dev/) — installs Node 24, pnpm, Python, uv, hk and gh from `mise.toml`.
