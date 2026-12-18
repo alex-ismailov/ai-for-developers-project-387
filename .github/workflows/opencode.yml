@@ -41,8 +41,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
         run: |
-          head_repo="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.head.repo.full_name')"
-          test "$head_repo" = "$GITHUB_REPOSITORY"
+          set -euo pipefail
+          if ! head_repo="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.head.repo.full_name')"; then
+            echo "::error::Не удалось проверить fork status PR #$NUMBER через GitHub API"
+            exit 1
+          fi
+          if [ "$head_repo" != "$GITHUB_REPOSITORY" ]; then
+            echo "fork_rejected=true" >> "$GITHUB_OUTPUT"
+            echo "::error::Fork pull request отклонён: head repository '$head_repo'"
+            exit 1
+          fi
 
       - name: Check PR run limit
         id: limit
@@ -161,12 +169,12 @@ jobs:
       - name: Publish failure summary
         if: |
           always() &&
-          steps.reject_fork.outcome != 'failure' &&
+          steps.reject_fork.outputs.fork_rejected != 'true' &&
           steps.limit.outputs.exhausted != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
-          IS_PR: ${{ github.event_name == 'pull_request_review_comment' || github.event.issue.pull_request }}
+          IS_PR: ${{ github.event_name == 'pull_request_review_comment' || github.event.issue.pull_request != null }}
           HEAD_SHA: ${{ steps.limit.outputs.head_sha || github.event.pull_request.head.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           FALLBACK_SHA: ${{ github.sha }}
