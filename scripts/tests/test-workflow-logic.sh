@@ -239,5 +239,7 @@ assert_file_contains "opencode.yml invokes shared run-limit script" \
   "$repo_root/.github/workflows/opencode.yml" "scripts/workflows/pr-run-limit.sh"
 assert_file_contains "opencode-review.yml invokes shared review-context script" \
   "$repo_root/.github/workflows/opencode-review.yml" "scripts/workflows/review-context.sh"
+assert_file_contains "opencode-review.yml applies workflow checklist to scripts/workflows" \
+  "$repo_root/.github/workflows/opencode-review.yml" "touches .github/workflows/ or scripts/workflows/"
 
 echo "All workflow logic tests passed."

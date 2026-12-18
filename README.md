@@ -46,17 +46,15 @@ and log are in Actions → `opencode`, branches and PRs are pushed by the owner 
 
 Invoke it with `/oc explain this issue` or `/opencode ...`.
 
-For pull requests the workflow allows at most 3 model attempts per PR. Before
-calling the model it sums `run_attempt` over completed non-skipped `opencode` runs
-for that PR in the Actions history using the `actions: read` permission, excluding
-the current run, and adds the current run attempt. Queued and in-progress runs
-(`conclusion: null`) do not consume the budget before they execute. Re-runs
-therefore consume another attempt. When the total exceeds 3, the model is not
-called; a comment is published
-with `limit_exhausted`, the last PR head SHA, the run logs URL, and the status
-«нужен человек». If a run ends with a model timeout, an infrastructure failure, or
-`agent_failed`, a separate workflow step publishes the same summary without calling
-the model. The limit does not apply to `/oc` commands in regular issues.
+For pull requests the workflow allows at most 3 model attempts per PR. The
+attempt counting lives in
+[`scripts/workflows/pr-run-limit.sh`](scripts/workflows/pr-run-limit.sh) and is
+checked before the model is called. When the budget is exhausted, a comment is
+published with `limit_exhausted`, the last PR head SHA, the run logs URL, and the
+status «нужен человек». If a run ends with a model timeout, an infrastructure
+failure, or `agent_failed`, a separate workflow step publishes the same summary
+without calling the model. The limit does not apply to `/oc` commands in regular
+issues.
 
 ### Auto-triage of new issues
 
@@ -91,14 +89,11 @@ issues, pull requests, and statuses, and its `GITHUB_TOKEN` has no write
 permissions. It checks out the repository with `persist-credentials: false` and
 `fetch-depth: 0`, uses Node 24.x and `@opencode/cli@2.5.1`, and runs the
 `deepseek/deepseek-flash` model with `DEEPSEEK_API_KEY`. A trusted preparation step
-uses the read-only token to save the PR title, body, review decision, conversation
-comments, submitted reviews, and inline review comments via `gh pr view --json`,
-`gh api repos/<owner>/<repo>/pulls/<number>/reviews`, and
-`gh api repos/<owner>/<repo>/pulls/<number>/comments` (both paginated), along with
-`gh pr diff`, `gh pr checks`, and every `#N` referenced in the PR context (resolved
-with `gh issue view --json` and falling back to `gh pr view --json` for pull requests)
-to `.opencode-review-context/`. This gives the reviewer approvals, requested changes,
-and line-level review notes. Shell access
+runs [`scripts/workflows/review-context.sh`](scripts/workflows/review-context.sh)
+with the read-only token to save the PR title, body, review decision, conversation
+comments, submitted reviews, inline review comments, diff, checks, and referenced
+`#N` context to `.opencode-review-context/`. This gives the reviewer approvals,
+requested changes, and line-level review notes. Shell access
 is denied entirely (`OPENCODE_CONFIG_CONTENT` denies `question`, `edit`,
 `webfetch`, `websearch`, and `shell` with no allowlist rules), so the agent cannot
 run arbitrary commands or mutate comments or reviews. The review runs with
@@ -106,10 +101,13 @@ run arbitrary commands or mutate comments or reviews. The review runs with
 and uploaded as the `opencode-review` artifact.
 
 The reviewer explicitly reads `AGENTS.md` and `REVIEW.md` (the booking rules from the
-specification and the required finding format), checks the specification, tickets,
-human approval, diff, and current CI state, and reports each confirmed defect with
-file, line, failure condition, and consequence, or explicitly states that none were
-found. It does not wait for CI, change files, commit, approve, merge, or post comments.
+specification and the required finding format), plus
+`docs/agents/workflow-review-checklist.md` when the diff touches
+`.github/workflows/` or `scripts/workflows/`. It checks the specification,
+tickets, human approval, diff, and current CI state, and reports each confirmed
+defect with file, line, failure condition, and consequence, or explicitly states
+that none were found. It does not wait for CI, change files, commit, approve, merge,
+or post comments.
 A separate `publish` job receives only `actions: read` and `pull-requests: write` with
 its own `GITHUB_TOKEN`, downloads the `opencode-review` artifact, and publishes the
 Markdown review with `gh pr comment`.
