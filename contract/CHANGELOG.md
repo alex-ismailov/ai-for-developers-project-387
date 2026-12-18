@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.0](https://github.com/alex-ismailov/ai-for-developers-project-387/compare/contract-v0.3.0...contract-v0.4.0) (2026-12-18)
+
+
+### Features
+
+* [[#9](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/9)] add optional booking topic ([#11](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/11), [#12](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/12), [#13](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/13)) ([e878e66](https://github.com/alex-ismailov/ai-for-developers-project-387/commit/e878e6660df1b1a4c10d491830fbb7e3a164e615))
+* [[#9](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/9)] add optional booking topic ([#11](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/11), [#12](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/12), [#13](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/13)) ([af85759](https://github.com/alex-ismailov/ai-for-developers-project-387/commit/af8575906d26c799832fc255aff93f7f037eca86))
+* [[#9](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/9)] add optional booking topic ([#21](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/21)) ([ba03749](https://github.com/alex-ismailov/ai-for-developers-project-387/commit/ba03749f6c5294fe329424019c429683c3d0ec7b))
+
 ## [0.3.0](https://github.com/alex-ismailov/ai-for-developers-project-386/compare/contract-v0.2.0...contract-v0.3.0) (2026-12-16)
 
 
