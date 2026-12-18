@@ -98,7 +98,7 @@ jobs:
             echo '- Статус: нужен человек'
             echo "- Последний SHA: \`$HEAD_SHA\`"
             echo "- Логи: $RUN_URL"
-          } | gh issue comment "$NUMBER" --body-file -
+          } | gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file -
 
       - name: Checkout repository
         id: checkout
@@ -225,4 +225,4 @@ jobs:
             echo '- Статус: нужен человек'
             echo "- Последний SHA: \`$HEAD_SHA\`"
             echo "- Логи: $RUN_URL"
-          } | gh issue comment "$NUMBER" --body-file -
+          } | gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file -
