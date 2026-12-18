@@ -148,9 +148,9 @@ Reference runs and issues:
 
 #### Lessons learned
 
-- _<placeholder: what worked well — fill in manually>_
-- _<placeholder: problems encountered — fill in manually>_
-- _<placeholder: follow-up actions — fill in manually>_
+- The schedule timezone from the lesson example did not match my location; I changed it to `America/La_Paz` and used `workflow_dispatch` instead of waiting for the scheduled run.
+- I clarified that the audit must record its result even without findings and search existing issues first; deduplication compares the finding and evidence ignoring the new run link.
+- The first run found a real performance issue, so the educational report was not needed for the main acceptance scenario.
 
 ## Prerequisites
 
