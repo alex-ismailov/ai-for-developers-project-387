@@ -1,5 +1,11 @@
 name: check
-on: [push]
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
 
 permissions:
   contents: read
@@ -38,4 +44,85 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
       - run: mise run install
-      - run: mise run check
+      - name: Run tests and linter
+        run: mise run check:pre-push
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # This job intentionally receives no secrets, including the model secret.
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/calendar_dev
+    services:
+      postgres:
+        image: postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: calendar_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --host=127.0.0.1 --username=postgres --dbname=calendar_dev"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout exact PR head SHA
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Verify exact PR head SHA
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          actual_sha="$(git rev-parse HEAD)"
+          if [ "$actual_sha" != "$EXPECTED_SHA" ]; then
+            echo "Expected PR head SHA $EXPECTED_SHA, checked out $actual_sha" >&2
+            exit 1
+          fi
+          echo "Checked out exact PR head SHA: $actual_sha"
+
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
+
+      - run: mise run install
+
+      - name: Run Playwright E2E with trace
+        id: e2e
+        env:
+          PLAYWRIGHT_TRACE: 'on'
+        run: mise run web:e2e
+
+      - name: Write browser check result with SHA
+        if: always()
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          E2E_RESULT: ${{ steps.e2e.outcome }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+        run: |
+          mkdir -p browser-result apps/web/test-results
+          actual_sha="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+          cat > browser-result/result.json <<EOF
+          {
+            "sha": "$EXPECTED_SHA",
+            "checkedOutSha": "$actual_sha",
+            "result": "${E2E_RESULT:-skipped}",
+            "pullRequest": "${PR_NUMBER}",
+            "event": "${{ github.event_name }}",
+            "runUrl": "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          }
+          EOF
+          cat browser-result/result.json
+
+      - name: Upload browser check artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: browser-check-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            browser-result/
+            apps/web/test-results/
+          if-no-files-found: error
