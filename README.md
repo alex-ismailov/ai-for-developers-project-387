@@ -40,10 +40,12 @@ and log are in Actions → `opencode`, branches and PRs are pushed by the owner 
 Invoke it with `/oc explain this issue` or `/opencode ...`.
 
 For pull requests the workflow allows at most 3 model attempts per PR. Before
-calling the model it sums `run_attempt` over non-skipped `opencode` runs for that
-PR in the Actions history using the `actions: read` permission, excluding the
-current run, and adds the current run attempt. Re-runs therefore consume another
-attempt. When the total exceeds 3, the model is not called; a comment is published
+calling the model it sums `run_attempt` over completed non-skipped `opencode` runs
+for that PR in the Actions history using the `actions: read` permission, excluding
+the current run, and adds the current run attempt. Queued and in-progress runs
+(`conclusion: null`) do not consume the budget before they execute. Re-runs
+therefore consume another attempt. When the total exceeds 3, the model is not
+called; a comment is published
 with `limit_exhausted`, the last PR head SHA, the run logs URL, and the status
 «нужен человек». If a run ends with a model timeout, an infrastructure failure, or
 `agent_failed`, a separate workflow step publishes the same summary without calling

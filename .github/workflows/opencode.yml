@@ -71,7 +71,8 @@ jobs:
                   ([.[].workflow_runs[]
                     | select(.id != $run_id)
                     | select(.display_title == $title)
-                    | select(.conclusion != "skipped")
+                    | select(.status == "completed")
+                    | select(.conclusion != null and .conclusion != "skipped")
                     | .run_attempt
                    ] | add // 0) + $current_attempt
                 '
