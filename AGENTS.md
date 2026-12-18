@@ -55,6 +55,8 @@ Issues and specs live as GitHub issues in `alex-ismailov/ai-for-developers-proje
 Portable setup/checklist for a new project (token permissions, GitHub settings,
 default-branch behavior, Railway verification): see
 [docs/agents/github-automation-playbook.md](docs/agents/github-automation-playbook.md).
+For manual setup or audit, invoke the project skill
+[`.agents/skills/github-automation/SKILL.md`](.agents/skills/github-automation/SKILL.md).
 The workflow files in `.github/workflows/` are the source of truth; do not
 duplicate their YAML or jq logic in documentation.
 
