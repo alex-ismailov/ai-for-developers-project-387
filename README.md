@@ -76,23 +76,27 @@ group `opencode-review-<PR number>` with `cancel-in-progress: true`, so a new pu
 cancels an outdated review. The job times out after 15 minutes, CLI installation after
 2 minutes, and the review step after 600 seconds.
 
-The job has read access to contents, issues, actions, checks, and statuses, plus
-`pull-requests: write` to publish the review. It checks out the repository with
-`persist-credentials: false` and `fetch-depth: 0`, uses Node 24.x and
-`@opencode/cli@2.5.1`, and runs the `deepseek/deepseek-flash` model with
-`DEEPSEEK_API_KEY`. The agent may only inspect the PR, issues, runs, review comments,
-and git state: `OPENCODE_CONFIG_CONTENT` denies `edit`, `webfetch`, `websearch`, and
-`shell` and allows only `gh pr view/diff/checks`, `gh issue view`, `gh run view`, and
-`git diff/log/show/status`; `gh api` is not allowed, so the agent cannot mutate
-comments or reviews. The review runs with `--agent plan --format json`, and the last
-text response is extracted with `jq`.
+The `review` job is read-only: it has read access to actions, checks, contents,
+issues, pull requests, and statuses, and its `GITHUB_TOKEN` has no write
+permissions. It checks out the repository with `persist-credentials: false` and
+`fetch-depth: 0`, uses Node 24.x and `@opencode/cli@2.5.1`, and runs the
+`deepseek/deepseek-flash` model with `DEEPSEEK_API_KEY`. A trusted preparation step
+uses the read-only token to save `gh pr view --comments`, `gh pr diff`,
+`gh pr checks`, and referenced issues to `.opencode-review-context/`. Shell access
+is denied entirely (`OPENCODE_CONFIG_CONTENT` denies `question`, `edit`,
+`webfetch`, `websearch`, and `shell` with no allowlist rules), so the agent cannot
+run arbitrary commands or mutate comments or reviews. The review runs with
+`--agent plan --format json`, and the last text response is extracted with `jq`
+and uploaded as the `opencode-review` artifact.
 
 The reviewer explicitly reads `AGENTS.md` and `REVIEW.md` (the booking rules from the
 specification and the required finding format), checks the specification, tickets,
 human approval, diff, and current CI state, and reports each confirmed defect with
 file, line, failure condition, and consequence, or explicitly states that none were
-found. It does not wait for CI, change files, commit, approve, merge, or post comments;
-a separate step publishes its Markdown review with `gh pr comment`.
+found. It does not wait for CI, change files, commit, approve, merge, or post comments.
+A separate `publish` job receives only `actions: read` and `pull-requests: write` with
+its own `GITHUB_TOKEN`, downloads the `opencode-review` artifact, and publishes the
+Markdown review with `gh pr comment`.
 
 ## Prerequisites
 
