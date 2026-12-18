@@ -48,7 +48,7 @@ const buildSchema = (messages: {
     topic: z
       .string()
       .trim()
-      .refine(value => value.length <= MAX_TOPIC_LENGTH, messages.topicMax),
+      .refine(value => [...value].length <= MAX_TOPIC_LENGTH, messages.topicMax),
   });
 
 export const BookingForm = ({ eventType, start }: BookingFormProps) => {

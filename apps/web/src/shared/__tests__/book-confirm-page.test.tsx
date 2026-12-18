@@ -234,6 +234,40 @@ describe('confirm page', () => {
     }
   });
 
+  it('counts astral characters as one code point: accepts 200 emoji', async () => {
+    const topic = '😀'.repeat(200);
+    createBooking.mockResolvedValue(bookingResponse(topic));
+    const view = await mountBookingForm();
+    try {
+      await view.fill('Ada Lovelace', 'ada@example.com', topic);
+      await view.submit();
+
+      expect(createBooking).toHaveBeenCalledWith({
+        eventTypeId: eventType.id,
+        start,
+        name: 'Ada Lovelace',
+        email: 'ada@example.com',
+        topic,
+      });
+    } finally {
+      view.cleanup();
+    }
+  });
+
+  it('rejects 201 emoji as exceeding the 200 code point limit', async () => {
+    const view = await mountBookingForm();
+    try {
+      await view.fill('Ada Lovelace', 'ada@example.com', '😀'.repeat(201));
+      await view.submit();
+
+      expect(createBooking).not.toHaveBeenCalled();
+      const panel = view.container.querySelector('[data-testid="booking-form-panel"]');
+      expect(panel?.textContent).toContain('Topic must be at most 200 characters.');
+    } finally {
+      view.cleanup();
+    }
+  });
+
   it('shows an inline error and does not create a booking for a 201-character topic', async () => {
     const view = await mountBookingForm();
     try {

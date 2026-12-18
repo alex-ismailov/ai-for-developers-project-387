@@ -114,6 +114,29 @@ def test_booking_topic_accepts_exactly_200_characters_after_trimming(
     assert r.json()["topic"] == topic
 
 
+def test_booking_topic_accepts_200_astral_characters(
+    client: TestClient, project_review_id: str
+) -> None:
+    topic = "😀" * 200
+    r = book(client, project_review_id, "2026-03-31T13:00:00Z", topic=topic)
+
+    assert r.status_code == 201
+    assert r.json()["topic"] == topic
+
+
+def test_booking_topic_longer_than_200_astral_characters_is_422(
+    client: TestClient, project_review_id: str
+) -> None:
+    r = book(
+        client,
+        project_review_id,
+        "2026-03-31T13:00:00Z",
+        topic="😀" * 201,
+    )
+
+    assert_api_error(r, 422, "INVALID_FIELD")
+
+
 def test_booking_topic_longer_than_200_characters_is_422(
     client: TestClient, project_review_id: str
 ) -> None:
