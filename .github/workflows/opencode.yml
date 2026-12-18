@@ -59,23 +59,25 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
           RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
           MAX_REQUESTS: '3'
         run: |
           set -euo pipefail
           head_sha="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.head.sha')"
           echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
-          count="$(
+          attempts="$(
             gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/opencode.yml/runs?per_page=100" \
-              | jq -s --arg title "opencode #$NUMBER" --argjson run_id "$RUN_ID" '
-                  [.[].workflow_runs[]
-                   | select(.id != $run_id)
-                   | select(.display_title == $title)
-                   | select(.conclusion != "skipped")
-                  ] | length
+              | jq -s --arg title "opencode #$NUMBER" --argjson run_id "$RUN_ID" --argjson current_attempt "$RUN_ATTEMPT" '
+                  ([.[].workflow_runs[]
+                    | select(.id != $run_id)
+                    | select(.display_title == $title)
+                    | select(.conclusion != "skipped")
+                    | .run_attempt
+                   ] | add // 0) + $current_attempt
                 '
           )"
-          echo "Previous OpenCode requests for PR #$NUMBER: $count"
-          if [ "$count" -ge "$MAX_REQUESTS" ]; then
+          echo "OpenCode attempts for PR #$NUMBER (including current attempt): $attempts"
+          if [ "$attempts" -gt "$MAX_REQUESTS" ]; then
             echo "exhausted=true" >> "$GITHUB_OUTPUT"
           else
             echo "exhausted=false" >> "$GITHUB_OUTPUT"
