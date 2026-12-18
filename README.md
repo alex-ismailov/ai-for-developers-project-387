@@ -73,8 +73,9 @@ The job has read access to contents, issues, actions, checks, and statuses, plus
 `@opencode/cli@2.5.1`, and runs the `deepseek/deepseek-flash` model with
 `DEEPSEEK_API_KEY`. The agent may only inspect the PR, issues, runs, review comments,
 and git state: `OPENCODE_CONFIG_CONTENT` denies `edit` and `shell` and allows only
-`gh pr view/diff/checks`, `gh issue view`, `gh run view`, `gh api` for comments and
-reviews, and `git diff/log/show/status`.
+`gh pr view/diff/checks`, `gh issue view`, `gh run view`, and
+`git diff/log/show/status`; `gh api` is not allowed, so the agent cannot mutate
+comments or reviews.
 
 The reviewer explicitly reads `AGENTS.md` and `REVIEW.md` (the booking rules from the
 specification and the required finding format), checks the specification, tickets,
