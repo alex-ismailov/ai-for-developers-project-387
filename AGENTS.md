@@ -52,13 +52,15 @@ Issues and specs live as GitHub issues in `alex-ismailov/ai-for-developers-proje
 
 ### GitHub automation
 
-Portable setup/checklist for a new project (token permissions, GitHub settings,
-default-branch behavior, Railway verification): see
-[docs/agents/github-automation-playbook.md](docs/agents/github-automation-playbook.md).
-For manual setup or audit, invoke the project skill
-[`.agents/skills/github-automation/SKILL.md`](.agents/skills/github-automation/SKILL.md).
-The workflow files in `.github/workflows/` are the source of truth; do not
-duplicate their YAML or jq logic in documentation.
+- New-project setup and audit: use the playbook
+  [docs/agents/github-automation-playbook.md](docs/agents/github-automation-playbook.md)
+  and the manual-only skill
+  [`.agents/skills/github-automation/SKILL.md`](.agents/skills/github-automation/SKILL.md).
+- Before changing or reviewing workflows, follow
+  [docs/agents/workflow-review-checklist.md](docs/agents/workflow-review-checklist.md).
+- Source of truth: workflow YAML in `.github/workflows/` and extracted
+  run-limit/review-context logic in `scripts/workflows/`. Do not duplicate YAML
+  or jq logic in documentation.
 
 ### Source spec and decisions
 

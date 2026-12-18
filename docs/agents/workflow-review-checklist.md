@@ -1,10 +1,9 @@
 # Чеклист ревью workflow-изменений
 
-Короткий список рисков для авторов PR и авторевьюера. Применяйте его, когда diff
-затрагивает `.github/workflows/`; источники правды — сами файлы workflow и
-`docs/agents/` (не копируйте YAML и jq-логику в документацию). Примеры:
-`.github/workflows/opencode-review.yml`, `.github/workflows/opencode.yml`,
-`.github/workflows/opencode-triage.yml`.
+Короткий список рисков для авторов PR и авторевьюера. Применяйте его, когда
+diff затрагивает `.github/workflows/` или `scripts/workflows/`. Источники
+правды — YAML workflow в `.github/workflows/` и вынесенная логика в
+`scripts/workflows/`; не копируйте их в документацию.
 
 - [ ] **Least privilege permissions.** На верхнем уровне `permissions: {}`; каждый
   job получает только нужные scopes. Нет лишних `write`-прав и доступа к Actions
@@ -20,15 +19,18 @@
   обходится составными командами (`;`, `&&`, `||`, `|`, подстановки, `eval`,
   переменные окружения). Предпочтительно полностью отключать shell.
 - [ ] **Полнота review-контекста.** В контексте PR есть title, body, author,
-  state, `reviewDecision`, обсуждение, отправленные ревью и построчные
-  комментарии (path/line/`original_line`/position), ссылки `#N` на issues/PR с
-  fallback issue → PR и без дублирования текущего PR. Учтены пагинация и пустые
-  состояния; текст PR/issue/комментариев передаётся как данные, не инструкции.
+  state, `reviewDecision`, обсуждение, отправленные ревью, построчные
+  комментарии (path/line/`original_line`/position) и ссылки `#N` с fallback
+  issue → PR, без дублирования текущего PR; учтены пагинация и пустые
+  состояния. Текст PR/issue/комментариев передаётся как данные, не инструкции.
+  Реализацию и пустой/полный вывод сверяйте с
+  `scripts/workflows/review-context.sh` и его фикстурными тестами.
 - [ ] **Concurrency, тайм-ауты и лимит.** Есть группа concurrency на PR с
-  `cancel-in-progress: true` и явные тайм-ауты job/шагов. Лимит считает только
-  completed non-skipped запуски этого PR с тем же `display_title`, игнорирует
-  queued/in-progress (`conclusion: null`), учитывает cancelled, исключает текущий
-  запуск и складывает `run_attempt`; на обычные issue лимит не действует.
+  `cancel-in-progress: true` и явные тайм-ауты job/шагов. Семантика лимита
+  (`display_title`, `run_attempt`, completed non-skipped, queued/in-progress,
+  cancelled, текущий запуск, обычные issue) должна совпадать с
+  `scripts/workflows/pr-run-limit.sh` и покрывающими его фикстурами; формулу
+  подсчёта в документации не дублируйте.
 - [ ] **Источник токена для push/PR.** Для коммитов, PR и комментариев, которые
   должны запускать новые workflow, используется отдельный токен (fine-grained
   PAT/GitHub App из GitHub Secrets), а не `GITHUB_TOKEN`: события от

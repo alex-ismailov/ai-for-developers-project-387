@@ -25,8 +25,10 @@ cp .env.example .env
 
 Portable setup and verification checklist for a new project:
 [docs/agents/github-automation-playbook.md](docs/agents/github-automation-playbook.md).
-Workflow files in `.github/workflows/` are the source of truth for YAML and
-run-limit/review-context logic.
+Workflow review risks:
+[docs/agents/workflow-review-checklist.md](docs/agents/workflow-review-checklist.md).
+Source of truth: workflow YAML in `.github/workflows/` and extracted
+run-limit/review-context logic in `scripts/workflows/`.
 
 The `.github/workflows/opencode.yml` workflow is triggered by comments:
 

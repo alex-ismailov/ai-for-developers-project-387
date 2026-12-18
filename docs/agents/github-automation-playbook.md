@@ -4,9 +4,11 @@
 автотрейаж, авторевью PR, обязательный CI, release-please и деплой Railway).
 Документ описывает только назначение, права, настройки и порядок проверки.
 
-**Единственный источник правды** для workflow и логики — файлы в репозитории
-[`.github/workflows/`](../../.github/workflows/): YAML и фильтры/скрипты не
-копируются в документацию. Текущая специфика этого репозитория и список
+**Единственный источник правды** — файлы репозитория: YAML workflow в
+[`.github/workflows/`](../../.github/workflows/), вынесенная логика лимита
+запусков и сборки review-контекста в
+[`scripts/workflows/`](../../scripts/workflows/). Не копируйте YAML и
+jq/shell-логику в документацию. Текущая специфика этого репозитория и список
 заменяемых под новый проект параметров вынесены в конец документа.
 
 Никогда не записывайте в репозиторий, документацию, issue, PR или логи значения
@@ -127,7 +129,7 @@
 
 ## 3. Специфика текущего репозитория (не копировать дословно)
 
-Канонические workflow и их назначение — читать файлы, а не пересказ:
+Канонические workflow, скрипты и их назначение — читать файлы, а не пересказ:
 
 - [`.github/workflows/opencode.yml`](../../.github/workflows/opencode.yml) —
   интерактивный агент по `/oc` и `/opencode` в issue и PR-комментариях; лимит
@@ -142,7 +144,11 @@
 - [`.github/workflows/release-please.yml`](../../.github/workflows/release-please.yml)
   — release-PR и теги по Conventional Commits;
 - [`.github/workflows/hexlet-check.yml`](../../.github/workflows/hexlet-check.yml)
-  — учебная проверка Хекслета, не удалять и не переименовывать.
+  — учебная проверка Хекслета, не удалять и не переименовывать;
+- [`scripts/workflows/pr-run-limit.sh`](../../scripts/workflows/pr-run-limit.sh) —
+  логика лимита запусков PR;
+- [`scripts/workflows/review-context.sh`](../../scripts/workflows/review-context.sh) —
+  сборка review-контекста.
 
 GitHub-специфика этого репозитория: default branch — `main` (production),
 интеграционная ветка — `develop`; релиз идёт через `release/<version>` из
@@ -168,5 +174,5 @@ ID сервиса в документации не дублируются. Се�
 - [ ] После мержа в `main` проверен задеплоенный commit Railway; при необходимости
       выполнен ручной redeploy; pre-deploy миграции и переменные окружения заданы
       в Railway, без секретов и приватных ID в репозитории.
-- [ ] Документация ссылается на файлы workflow как источник правды и не копирует
-      YAML/jq-логику.
+- [ ] Документация ссылается на `.github/workflows/` (YAML) и `scripts/workflows/`
+      (логика) как источники правды и не копирует YAML/jq-логику.
