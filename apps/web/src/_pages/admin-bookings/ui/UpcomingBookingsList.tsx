@@ -31,6 +31,14 @@ export const UpcomingBookingsList = ({ bookings }: UpcomingBookingsListProps) =>
               <div className='min-w-0'>
                 <p className='text-base-content truncate font-semibold'>{booking.name}</p>
                 <p className='text-base-content/70 truncate text-sm'>{booking.email}</p>
+                {booking.topic ? (
+                  <p
+                    data-testid='booking-topic'
+                    className='text-base-content mt-2 text-sm break-words whitespace-pre-wrap'
+                  >
+                    {booking.topic}
+                  </p>
+                ) : null}
               </div>
 
               <div className='flex-y gap-2 sm:items-end'>

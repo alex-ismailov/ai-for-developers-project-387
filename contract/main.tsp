@@ -98,6 +98,7 @@ model Booking {
   start: utcDateTime;
   name: string;
   email: string;
+  topic?: string | null;
 }
 
 /** The event-type slice nested in an owner's upcoming booking. */
@@ -119,6 +120,7 @@ model BookingWithEventType {
   start: utcDateTime;
   name: string;
   email: string;
+  topic: string | null;
   eventType: BookingEventTypeSummary;
 }
 

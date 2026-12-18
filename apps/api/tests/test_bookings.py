@@ -30,22 +30,26 @@ def _fixed_now(monkeypatch) -> None:
     monkeypatch.setattr(settings, "now_override", "2026-03-31T00:00:00Z")
 
 
+_UNSET = object()
+
+
 def book(
     client: TestClient,
     event_type_id: str,
     start: str,
     name: str = VALID_NAME,
     email: str = VALID_EMAIL,
+    topic: str | None | object = _UNSET,
 ):
-    return client.post(
-        "/api/v1/bookings",
-        json={
-            "eventTypeId": event_type_id,
-            "start": start,
-            "name": name,
-            "email": email,
-        },
-    )
+    payload: dict[str, object] = {
+        "eventTypeId": event_type_id,
+        "start": start,
+        "name": name,
+        "email": email,
+    }
+    if topic is not _UNSET:
+        payload["topic"] = topic
+    return client.post("/api/v1/bookings", json=payload)
 
 
 def test_create_booking_returns_201_with_public_shape(
@@ -55,11 +59,90 @@ def test_create_booking_returns_201_with_public_shape(
 
     assert r.status_code == 201
     body = r.json()
-    assert set(body) == {"id", "eventTypeId", "start", "name", "email"}
+    assert set(body) == {"id", "eventTypeId", "start", "name", "email", "topic"}
     assert body["eventTypeId"] == project_review_id
     assert body["start"] == "2026-03-31T13:00:00Z"
     assert body["name"] == VALID_NAME
     assert body["email"] == VALID_EMAIL
+    assert body["topic"] is None
+
+
+def test_booking_with_topic_trims_and_returns_it(
+    client: TestClient, project_review_id: str
+) -> None:
+    r = book(
+        client,
+        project_review_id,
+        "2026-03-31T13:00:00Z",
+        topic="  Подготовка к демо  ",
+    )
+
+    assert r.status_code == 201
+    assert r.json()["topic"] == "Подготовка к демо"
+
+    listed = client.get("/api/v1/bookings")
+    assert listed.status_code == 200
+    assert [row["topic"] for row in listed.json()] == ["Подготовка к демо"]
+
+
+@pytest.mark.parametrize("topic", [None, "", "   "])
+def test_booking_blank_or_null_topic_is_stored_as_null(
+    client: TestClient, project_review_id: str, topic: str | None
+) -> None:
+    r = book(client, project_review_id, "2026-03-31T13:00:00Z", topic=topic)
+
+    assert r.status_code == 201
+    assert r.json()["topic"] is None
+
+    listed = client.get("/api/v1/bookings")
+    assert listed.status_code == 200
+    assert listed.json()[0]["topic"] is None
+
+
+def test_booking_topic_accepts_exactly_200_characters_after_trimming(
+    client: TestClient, project_review_id: str
+) -> None:
+    topic = "a" * 200
+    r = book(
+        client,
+        project_review_id,
+        "2026-03-31T13:00:00Z",
+        topic=f"  {topic}  ",
+    )
+
+    assert r.status_code == 201
+    assert r.json()["topic"] == topic
+
+
+def test_booking_topic_longer_than_200_characters_is_422(
+    client: TestClient, project_review_id: str
+) -> None:
+    r = book(
+        client,
+        project_review_id,
+        "2026-03-31T13:00:00Z",
+        topic=f"  {'a' * 201}  ",
+    )
+
+    assert_api_error(r, 422, "INVALID_FIELD")
+
+
+@pytest.mark.parametrize("topic", ["First topic", None])
+def test_booking_conflict_with_and_without_topic_is_409(
+    client: TestClient, project_review_id: str, topic: str | None
+) -> None:
+    assert book(client, project_review_id, "2026-03-31T13:00:00Z").status_code == 201
+
+    r = book(
+        client,
+        project_review_id,
+        "2026-03-31T13:15:00Z",
+        topic=topic,
+    )
+
+    assert_api_error(r, 409, "SLOT_TAKEN")
+    listed = client.get("/api/v1/bookings")
+    assert len(listed.json()) == 1
 
 
 def test_booking_conflict_is_409(client: TestClient, project_review_id: str) -> None:
@@ -80,6 +163,7 @@ def test_repeating_the_exact_same_booking_is_409_slot_taken(
         "start": "2026-03-31T13:00:00Z",
         "name": VALID_NAME,
         "email": VALID_EMAIL,
+        "topic": "Repeated topic",
     }
 
     assert client.post("/api/v1/bookings", json=payload).status_code == 201

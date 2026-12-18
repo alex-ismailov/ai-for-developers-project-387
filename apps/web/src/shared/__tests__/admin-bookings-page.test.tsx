@@ -39,6 +39,7 @@ const booking = {
   start: '2026-04-02T11:00:00Z',
   name: 'Ada Lovelace',
   email: 'ada@example.com',
+  topic: null as string | null,
   eventType: {
     id: '6f1e0c2a-7b3d-4e5f-8a9b-0c1d2e3f4a5b',
     title: 'Intro call',
@@ -59,6 +60,24 @@ describe('admin upcoming bookings page', () => {
     expect(html).toContain('15 min');
     // 11:00 UTC is 21:00 in the owner's UTC+10 browser zone.
     expect(html).toContain('21:00');
+  });
+
+  it('shows the conversation topic when present', async () => {
+    fetchUpcomingBookings.mockResolvedValueOnce([{ ...booking, topic: 'Подготовка к демо' }]);
+
+    const html = renderToString(await AdminBookingsPage());
+
+    expect(html).toContain('data-testid="booking-topic"');
+    expect(html).toContain('Подготовка к демо');
+  });
+
+  it('renders no topic element or placeholder when the topic is null', async () => {
+    fetchUpcomingBookings.mockResolvedValueOnce([booking]);
+
+    const html = renderToString(await AdminBookingsPage());
+
+    expect(html).not.toContain('data-testid="booking-topic"');
+    expect(html).not.toContain('Conversation topic');
   });
 
   it('renders the empty state when there are no future bookings', async () => {

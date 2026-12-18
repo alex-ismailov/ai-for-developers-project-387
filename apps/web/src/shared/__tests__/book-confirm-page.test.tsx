@@ -87,11 +87,12 @@ const renderConfirmDom = () => {
   return container;
 };
 
-const fillInput = (input: HTMLInputElement, value: string) => {
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-  setter?.call(input, value);
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-  input.dispatchEvent(new Event('change', { bubbles: true }));
+const fillField = (field: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+  const prototype = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
+  setter?.call(field, value);
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+  field.dispatchEvent(new Event('change', { bubbles: true }));
 };
 
 const mountBookingForm = async () => {
@@ -110,10 +111,13 @@ const mountBookingForm = async () => {
   return {
     container,
     root,
-    fill: async (name: string, email: string) => {
+    fill: async (name: string, email: string, topic?: string) => {
       await act(async () => {
-        fillInput(container.querySelector('#name') as HTMLInputElement, name);
-        fillInput(container.querySelector('#email') as HTMLInputElement, email);
+        fillField(container.querySelector('#name') as HTMLInputElement, name);
+        fillField(container.querySelector('#email') as HTMLInputElement, email);
+        if (topic !== undefined) {
+          fillField(container.querySelector('#topic') as HTMLTextAreaElement, topic);
+        }
       });
     },
     submit: async () => {
@@ -143,9 +147,121 @@ const spacingOffGrid = (html: string) => {
   return offenders;
 };
 
+const bookingResponse = (topic?: string) => ({
+  data: {
+    id: 'booking-1',
+    eventTypeId: eventType.id,
+    start,
+    name: 'Ada Lovelace',
+    email: 'ada@example.com',
+    topic: topic ?? null,
+  },
+});
+
 describe('confirm page', () => {
   beforeEach(() => {
     mockState.locale = 'en';
+    createBooking.mockReset();
+  });
+
+  it('shows the optional conversation topic field in English and Spanish', () => {
+    const englishDom = renderConfirmDom();
+    expect(englishDom.querySelector('#topic')).not.toBeNull();
+    expect(englishDom.textContent).toContain('Conversation topic');
+
+    mockState.locale = 'es';
+    const spanishDom = renderConfirmDom();
+    expect(spanishDom.textContent).toContain('Tema de la conversación');
+  });
+
+  it('trims the conversation topic before creating the booking', async () => {
+    createBooking.mockResolvedValue(bookingResponse('Preparation'));
+    const view = await mountBookingForm();
+    try {
+      await view.fill('Ada Lovelace', 'ada@example.com', '  Preparation  ');
+      await view.submit();
+
+      expect(createBooking).toHaveBeenCalledWith({
+        eventTypeId: eventType.id,
+        start,
+        name: 'Ada Lovelace',
+        email: 'ada@example.com',
+        topic: 'Preparation',
+      });
+    } finally {
+      view.cleanup();
+    }
+  });
+
+  it('omits an empty or whitespace-only conversation topic from the payload', async () => {
+    for (const topic of ['', '   ']) {
+      createBooking.mockReset();
+      createBooking.mockResolvedValue(bookingResponse());
+      const view = await mountBookingForm();
+      try {
+        await view.fill('Ada Lovelace', 'ada@example.com', topic);
+        await view.submit();
+
+        expect(createBooking).toHaveBeenCalledWith({
+          eventTypeId: eventType.id,
+          start,
+          name: 'Ada Lovelace',
+          email: 'ada@example.com',
+        });
+      } finally {
+        view.cleanup();
+      }
+    }
+  });
+
+  it('accepts a conversation topic of exactly 200 characters after trimming', async () => {
+    const topic = 'a'.repeat(200);
+    createBooking.mockResolvedValue(bookingResponse(topic));
+    const view = await mountBookingForm();
+    try {
+      await view.fill('Ada Lovelace', 'ada@example.com', `  ${topic}  `);
+      await view.submit();
+
+      expect(createBooking).toHaveBeenCalledWith({
+        eventTypeId: eventType.id,
+        start,
+        name: 'Ada Lovelace',
+        email: 'ada@example.com',
+        topic,
+      });
+    } finally {
+      view.cleanup();
+    }
+  });
+
+  it('shows an inline error and does not create a booking for a 201-character topic', async () => {
+    const view = await mountBookingForm();
+    try {
+      await view.fill('Ada Lovelace', 'ada@example.com', 'a'.repeat(201));
+      await view.submit();
+
+      expect(createBooking).not.toHaveBeenCalled();
+      const panel = view.container.querySelector('[data-testid="booking-form-panel"]');
+      expect(panel?.textContent).toContain('Topic must be at most 200 characters.');
+      expect((view.container.querySelector('#topic') as HTMLTextAreaElement).getAttribute('aria-invalid')).toBe('true');
+    } finally {
+      view.cleanup();
+    }
+  });
+
+  it('shows the localized Spanish validation error for a too-long topic', async () => {
+    mockState.locale = 'es';
+    const view = await mountBookingForm();
+    try {
+      await view.fill('Ada Lovelace', 'ada@example.com', 'a'.repeat(201));
+      await view.submit();
+
+      expect(createBooking).not.toHaveBeenCalled();
+      const panel = view.container.querySelector('[data-testid="booking-form-panel"]');
+      expect(panel?.textContent).toContain('El tema debe tener como máximo 200 caracteres.');
+    } finally {
+      view.cleanup();
+    }
   });
 
   it('does not offer a Back action', () => {
@@ -226,16 +342,9 @@ describe('confirm page', () => {
       );
     });
 
-    const fill = (input: HTMLInputElement, value: string) => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-      setter?.call(input, value);
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-
     await act(async () => {
-      fill(container.querySelector('#name') as HTMLInputElement, 'Ada Lovelace');
-      fill(container.querySelector('#email') as HTMLInputElement, 'ada@example.com');
+      fillField(container.querySelector('#name') as HTMLInputElement, 'Ada Lovelace');
+      fillField(container.querySelector('#email') as HTMLInputElement, 'ada@example.com');
     });
 
     await act(async () => {

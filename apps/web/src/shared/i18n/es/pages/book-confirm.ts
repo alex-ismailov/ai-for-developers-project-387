@@ -8,6 +8,7 @@ export const bookConfirm = {
   fields: {
     name: 'Nombre',
     email: 'Correo electrónico',
+    topic: 'Tema de la conversación',
   },
   confirm: 'Confirmar reserva',
   change: 'Cambiar hora',
@@ -18,5 +19,6 @@ export const bookConfirm = {
     nameRequired: 'Por favor, introduce tu nombre.',
     emailRequired: 'Por favor, introduce tu correo.',
     emailInvalid: 'Por favor, introduce un correo válido.',
+    topicMax: 'El tema debe tener como máximo {max} caracteres.',
   },
 } satisfies typeof bookConfirmEn;
