@@ -1,0 +1,9 @@
+{
+  "number": 30,
+  "title": "Empty review context",
+  "body": null,
+  "author": null,
+  "state": "OPEN",
+  "reviewDecision": null,
+  "comments": []
+}

@@ -1,0 +1,19 @@
+{
+  "number": 29,
+  "title": "Add workflow fixture tests #29",
+  "body": "Implements spec #12, follows up #12 and #13.\n\nMissing link #999 and self #29.",
+  "author": {
+    "login": "alice"
+  },
+  "state": "OPEN",
+  "reviewDecision": "APPROVED",
+  "comments": [
+    {
+      "author": {
+        "login": "bob"
+      },
+      "createdAt": "2026-12-18T10:00:00Z",
+      "body": "Please recheck #12 and #999."
+    }
+  ]
+}

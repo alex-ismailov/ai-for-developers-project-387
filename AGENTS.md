@@ -50,6 +50,18 @@ target repository.
 
 Issues and specs live as GitHub issues in `alex-ismailov/ai-for-developers-project-387` (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
 
+### GitHub automation
+
+- New-project setup and audit: use the playbook
+  [docs/agents/github-automation-playbook.md](docs/agents/github-automation-playbook.md)
+  and the manual-only skill
+  [`.agents/skills/github-automation/SKILL.md`](.agents/skills/github-automation/SKILL.md).
+- Before changing or reviewing workflows, follow
+  [docs/agents/workflow-review-checklist.md](docs/agents/workflow-review-checklist.md).
+- Source of truth: workflow YAML in `.github/workflows/` and extracted
+  run-limit/review-context logic in `scripts/workflows/`. Do not duplicate YAML
+  or jq logic in documentation.
+
 ### Source spec and decisions
 
 The application was moved from `alex-ismailov/ai-for-developers-project-386`. The original spec and decisions live there:
