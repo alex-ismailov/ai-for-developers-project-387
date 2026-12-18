@@ -120,4 +120,4 @@ jobs:
         run: |
           set -euo pipefail
           test -s review/opencode-review.md
-          gh pr comment "$PR_NUMBER" --body-file review/opencode-review.md
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file review/opencode-review.md
