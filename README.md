@@ -39,6 +39,15 @@ and log are in Actions → `opencode`, branches and PRs are pushed by the owner 
 
 Invoke it with `/oc explain this issue` or `/opencode ...`.
 
+For pull requests the workflow allows at most 3 model requests per PR. It counts
+previous non-skipped `opencode` runs for that PR in the Actions history using the
+`actions: read` permission before calling the model. After the limit is exhausted
+the model is not called; a comment is published with `limit_exhausted`, the last
+PR head SHA, the run logs URL, and the status «нужен человек». If a run ends with a
+model timeout, an infrastructure failure, or `agent_failed`, a separate workflow
+step publishes the same summary without calling the model. The limit does not apply
+to `/oc` commands in regular issues.
+
 ### Auto-triage of new issues
 
 The `.github/workflows/opencode-triage.yml` workflow runs on `issues` of type `opened`.
