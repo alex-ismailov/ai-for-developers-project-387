@@ -73,24 +73,48 @@ out="$(
     --is-pr true --number 29 --run-id 1000 --run-attempt 1 --max-requests 3 \
     --runs-file "$fixtures/run-limit/pr-29-mixed.json"
 )"
-assert_eq "mixed fixture sums attempts" "$(output_field "$out" attempts)" "5"
-assert_eq "mixed fixture exhausts budget" "$(output_field "$out" exhausted)" "true"
+assert_eq "mixed fixture: completed non-skipped same-PR/title attempts plus current attempt" "$(output_field "$out" attempts)" "5"
+assert_eq "mixed fixture: budget exhausted above max" "$(output_field "$out" exhausted)" "true"
 
 out="$(
   env -u GITHUB_OUTPUT "$run_limit_script" \
     --is-pr true --number 29 --run-id 4000 --run-attempt 1 --max-requests 3 \
     --runs-file "$fixtures/run-limit/pr-29-allowed.json"
 )"
-assert_eq "3 attempts are allowed" "$(output_field "$out" attempts)" "3"
-assert_eq "3 attempts are not exhausted" "$(output_field "$out" exhausted)" "false"
+assert_eq "completed run_attempt sum plus current attempt equals 3" "$(output_field "$out" attempts)" "3"
+assert_eq "skipped run does not exhaust budget at 3" "$(output_field "$out" exhausted)" "false"
 
 out="$(
   env -u GITHUB_OUTPUT "$run_limit_script" \
     --is-pr true --number 29 --run-id 4000 --run-attempt 1 --max-requests 3 \
     --runs-file "$fixtures/run-limit/pr-29-exhausted.json"
 )"
-assert_eq "4 attempts include current attempt" "$(output_field "$out" attempts)" "4"
-assert_eq "4 attempts are exhausted" "$(output_field "$out" exhausted)" "true"
+assert_eq "completed run_attempt sum plus current attempt equals 4" "$(output_field "$out" attempts)" "4"
+assert_eq "4 attempts exhaust budget" "$(output_field "$out" exhausted)" "true"
+
+out="$(
+  env -u GITHUB_OUTPUT "$run_limit_script" \
+    --is-pr true --number 29 --run-id 6000 --run-attempt 1 --max-requests 3 \
+    --runs-file "$fixtures/run-limit/pr-29-queued-in-progress.json"
+)"
+assert_eq "queued/in-progress conclusion:null runs are ignored" "$(output_field "$out" attempts)" "2"
+assert_eq "queued/in-progress runs do not exhaust budget" "$(output_field "$out" exhausted)" "false"
+
+out="$(
+  env -u GITHUB_OUTPUT "$run_limit_script" \
+    --is-pr true --number 29 --run-id 7000 --run-attempt 1 --max-requests 3 \
+    --runs-file "$fixtures/run-limit/pr-29-cancelled.json"
+)"
+assert_eq "cancelled run consumes budget" "$(output_field "$out" attempts)" "2"
+assert_eq "cancelled run below max is not exhausted" "$(output_field "$out" exhausted)" "false"
+
+out="$(
+  env -u GITHUB_OUTPUT "$run_limit_script" \
+    --is-pr true --number 29 --run-id 5000 --run-attempt 1 --max-requests 3 \
+    --runs-file "$fixtures/run-limit/pr-29-paginated.json"
+)"
+assert_eq "paginated concatenated JSON pages are all counted" "$(output_field "$out" attempts)" "4"
+assert_eq "paginated pages exceed max" "$(output_field "$out" exhausted)" "true"
 
 out="$(
   env -u GITHUB_OUTPUT "$run_limit_script" \
@@ -149,11 +173,11 @@ run_review_context \
 full_context="$full_workspace/.opencode-review-context"
 full_view="$full_context/pr-view.md"
 
-assert_file_contains "PR title" "$full_view" "# Pull request #29: Add workflow fixture tests #29"
-assert_file_contains "PR author" "$full_view" "Author: alice"
-assert_file_contains "PR state" "$full_view" "State: OPEN"
-assert_file_contains "PR review decision" "$full_view" "Review decision: APPROVED"
-assert_file_contains "PR body" "$full_view" "Implements spec #12, follows up #12 and #13."
+assert_file_contains "PR title retained" "$full_view" "# Pull request #29: Add workflow fixture tests #29"
+assert_file_contains "PR author retained" "$full_view" "Author: alice"
+assert_file_contains "PR state retained" "$full_view" "State: OPEN"
+assert_file_contains "PR reviewDecision rendered" "$full_view" "Review decision: APPROVED"
+assert_file_contains "PR body retained" "$full_view" "Implements spec #12, follows up #12 and #13."
 assert_file_contains "conversation comment author" "$full_view" "### bob (2026-12-18T10:00:00Z)"
 assert_file_contains "conversation comment body" "$full_view" "Please recheck #12 and #999."
 assert_file_contains "first review" "$full_view" "### carol — CHANGES_REQUESTED (2026-12-18T11:00:00Z)"
@@ -202,12 +226,18 @@ run_review_context \
   "$fixtures/review-context/empty" 30 "$empty_workspace" "$empty_runner" "$empty_log"
 empty_context="$empty_workspace/.opencode-review-context"
 empty_view="$empty_context/pr-view.md"
-assert_file_contains "empty PR title" "$empty_view" "# Pull request #30: Empty review context"
+assert_file_contains "empty PR title retained" "$empty_view" "# Pull request #30: Empty review context"
 assert_file_contains "empty PR author fallback" "$empty_view" "Author: unknown"
-assert_file_contains "empty PR review decision fallback" "$empty_view" "Review decision: _None._"
+assert_file_contains "empty PR reviewDecision fallback" "$empty_view" "Review decision: _None._"
 assert_file_contains "empty reviews placeholder" "$empty_view" "_No reviews._"
 assert_file_contains "empty review comments placeholder" "$empty_view" "_No review comments._"
 assert_file_contains "empty comments placeholder" "$empty_view" "_No comments._"
 assert_eq "no reference lookups for empty PR" "$(count_call "$empty_log" "issue view ")" "0"
+
+echo "# Workflow script wiring"
+assert_file_contains "opencode.yml invokes shared run-limit script" \
+  "$repo_root/.github/workflows/opencode.yml" "scripts/workflows/pr-run-limit.sh"
+assert_file_contains "opencode-review.yml invokes shared review-context script" \
+  "$repo_root/.github/workflows/opencode-review.yml" "scripts/workflows/review-context.sh"
 
 echo "All workflow logic tests passed."
