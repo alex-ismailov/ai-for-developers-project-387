@@ -30,6 +30,9 @@ contract/dist/
 # macOS
 .DS_Store
 
+# Audit reports
+.audit/
+
 # Local / examples
 .cursor/plans/
 EXAMPLES/
