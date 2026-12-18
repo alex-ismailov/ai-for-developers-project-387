@@ -2,7 +2,10 @@
 
 Правила ниже собраны из спецификации записи на звонок (исходная спецификация
 [#12](https://github.com/alex-ismailov/ai-for-developers-project-386/issues/12),
-уточнения #26, #48, #49 и спецификация темы разговора
+уточнения [#26](https://github.com/alex-ismailov/ai-for-developers-project-386/issues/26),
+[#48](https://github.com/alex-ismailov/ai-for-developers-project-386/issues/48),
+[#49](https://github.com/alex-ismailov/ai-for-developers-project-386/issues/49)
+и спецификация темы разговора
 [#10](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/10))
 и используются при независимом ревью PR.
 
