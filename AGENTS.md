@@ -50,6 +50,14 @@ target repository.
 
 Issues and specs live as GitHub issues in `alex-ismailov/ai-for-developers-project-387` (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
 
+### GitHub automation
+
+Portable setup/checklist for a new project (token permissions, GitHub settings,
+default-branch behavior, Railway verification): see
+[docs/agents/github-automation-playbook.md](docs/agents/github-automation-playbook.md).
+The workflow files in `.github/workflows/` are the source of truth; do not
+duplicate their YAML or jq logic in documentation.
+
 ### Source spec and decisions
 
 The application was moved from `alex-ismailov/ai-for-developers-project-386`. The original spec and decisions live there:
