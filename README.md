@@ -112,6 +112,46 @@ A separate `publish` job receives only `actions: read` and `pull-requests: write
 its own `GITHUB_TOKEN`, downloads the `opencode-review` artifact, and publishes the
 Markdown review with `gh pr comment`.
 
+### Scheduled performance audit
+
+The `.github/workflows/opencode-audit.yml` workflow runs a Lighthouse performance
+audit of the deployed application. It is scheduled daily at 06:17 in the
+`America/La_Paz` timezone (`17 6 * * *`) and can also be started manually with
+`workflow_dispatch`. The manual event accepts an optional `educational_report`
+input to test the creation of an educational issue.
+
+Runs are serialized with the single global concurrency group `opencode-audit` and
+`cancel-in-progress: false`, so a new run waits instead of cancelling the active
+one. The job has `permissions: {}` at the workflow level and `contents: read` plus
+`issues: write` at the job level. It times out after 15 minutes: Lighthouse is
+limited to 5 minutes, OpenCode installation to 2 minutes, and the analysis step to
+7 minutes (390 seconds with a 10-second kill timeout). The audit step receives
+`GH_TOKEN` from `GITHUB_TOKEN`, `DEEPSEEK_API_KEY` from repository secrets, and
+`APP_URL` from the `APP_URL` repository variable.
+
+Lighthouse writes its JSON report to `.audit/lighthouse-report.json`; an optional
+`.audit/educational-report.md` is also saved for manual runs. The `.audit/`
+directory is ignored by Git and is never committed. The workflow uploads the
+`.audit/` contents as the `audit-report` artifact with hidden files included and
+fails if no files are found. The OpenCode run reads the report and publishes its
+results as the reusable open audit-log issue titled
+[Performance audit log](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/37).
+A new finding is reported in a separate issue, and the summary is also written to
+the Actions step summary.
+
+Reference runs and issues:
+
+- Successful manual run: [actions/runs/50402712304](https://github.com/alex-ismailov/ai-for-developers-project-387/actions/runs/50402712304)
+- Issue with a finding: [#36](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/36)
+- Performance audit log: [#37](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/37)
+- Repeat run: [actions/runs/50403931434](https://github.com/alex-ismailov/ai-for-developers-project-387/actions/runs/50403931434)
+
+#### Lessons learned
+
+- _<placeholder: what worked well — fill in manually>_
+- _<placeholder: problems encountered — fill in manually>_
+- _<placeholder: follow-up actions — fill in manually>_
+
 ## Prerequisites
 
 - [mise](https://mise.jdx.dev/) — installs Node 24, pnpm, Python, uv, hk and gh from `mise.toml`.
