@@ -76,7 +76,8 @@ and git state: `OPENCODE_CONFIG_CONTENT` denies `edit` and `shell` and allows on
 `gh pr view/diff/checks`, `gh issue view`, `gh run view`, `gh api` for comments and
 reviews, and `git diff/log/show/status`.
 
-The reviewer reads `AGENTS.md` and `REVIEW.md`, checks the specification, tickets,
+The reviewer explicitly reads `AGENTS.md` and `REVIEW.md` (the booking rules from the
+specification and the required finding format), checks the specification, tickets,
 human approval, diff, and current CI state, and reports each confirmed defect with
 file, line, failure condition, and consequence, or explicitly states that none were
 found. It does not wait for CI, change files, commit, approve, merge, or post comments;
