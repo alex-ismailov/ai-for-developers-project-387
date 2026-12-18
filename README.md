@@ -82,8 +82,10 @@ issues, pull requests, and statuses, and its `GITHUB_TOKEN` has no write
 permissions. It checks out the repository with `persist-credentials: false` and
 `fetch-depth: 0`, uses Node 24.x and `@opencode/cli@2.5.1`, and runs the
 `deepseek/deepseek-flash` model with `DEEPSEEK_API_KEY`. A trusted preparation step
-uses the read-only token to save `gh pr view --comments`, `gh pr diff`,
-`gh pr checks`, and referenced issues to `.opencode-review-context/`. Shell access
+uses the read-only token to save the PR title, body, and comments via
+`gh pr view --json`, `gh pr diff`, `gh pr checks`, and every `#N` referenced in
+the PR description or comments (resolved with `gh issue view --json` and falling
+back to `gh pr view --json` for pull requests) to `.opencode-review-context/`. Shell access
 is denied entirely (`OPENCODE_CONFIG_CONTENT` denies `question`, `edit`,
 `webfetch`, `websearch`, and `shell` with no allowlist rules), so the agent cannot
 run arbitrary commands or mutate comments or reviews. The review runs with
