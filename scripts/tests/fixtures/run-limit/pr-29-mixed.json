@@ -1,0 +1,66 @@
+{
+  "total_count": 5,
+  "workflow_runs": [
+    {
+      "id": 1001,
+      "display_title": "opencode #29",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 2
+    },
+    {
+      "id": 1002,
+      "display_title": "opencode #29",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "run_attempt": 1
+    },
+    {
+      "id": 1003,
+      "display_title": "opencode #29",
+      "status": "in_progress",
+      "conclusion": null,
+      "run_attempt": 5
+    },
+    {
+      "id": 1004,
+      "display_title": "opencode #29",
+      "status": "queued",
+      "conclusion": null,
+      "run_attempt": 5
+    },
+    {
+      "id": 1005,
+      "display_title": "opencode #29",
+      "status": "completed",
+      "conclusion": "skipped",
+      "run_attempt": 4
+    }
+  ]
+}
+{
+  "total_count": 5,
+  "workflow_runs": [
+    {
+      "id": 1006,
+      "display_title": "opencode #30",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 7
+    },
+    {
+      "id": 1007,
+      "display_title": "opencode #29",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_attempt": 1
+    },
+    {
+      "id": 1000,
+      "display_title": "opencode #29",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 9
+    }
+  ]
+}

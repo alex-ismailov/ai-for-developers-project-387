@@ -23,6 +23,13 @@ cp .env.example .env
 
 ## OpenCode agent in GitHub Actions
 
+Portable setup and verification checklist for a new project:
+[docs/agents/github-automation-playbook.md](docs/agents/github-automation-playbook.md).
+Workflow review risks:
+[docs/agents/workflow-review-checklist.md](docs/agents/workflow-review-checklist.md).
+Source of truth: workflow YAML in `.github/workflows/` and extracted
+run-limit/review-context logic in `scripts/workflows/`.
+
 The `.github/workflows/opencode.yml` workflow is triggered by comments:
 
 - `issue_comment` of type `created` — the `/oc` and `/opencode` commands in an issue or PR;
@@ -39,17 +46,15 @@ and log are in Actions → `opencode`, branches and PRs are pushed by the owner 
 
 Invoke it with `/oc explain this issue` or `/opencode ...`.
 
-For pull requests the workflow allows at most 3 model attempts per PR. Before
-calling the model it sums `run_attempt` over completed non-skipped `opencode` runs
-for that PR in the Actions history using the `actions: read` permission, excluding
-the current run, and adds the current run attempt. Queued and in-progress runs
-(`conclusion: null`) do not consume the budget before they execute. Re-runs
-therefore consume another attempt. When the total exceeds 3, the model is not
-called; a comment is published
-with `limit_exhausted`, the last PR head SHA, the run logs URL, and the status
-«нужен человек». If a run ends with a model timeout, an infrastructure failure, or
-`agent_failed`, a separate workflow step publishes the same summary without calling
-the model. The limit does not apply to `/oc` commands in regular issues.
+For pull requests the workflow allows at most 3 model attempts per PR. The
+attempt counting lives in
+[`scripts/workflows/pr-run-limit.sh`](scripts/workflows/pr-run-limit.sh) and is
+checked before the model is called. When the budget is exhausted, a comment is
+published with `limit_exhausted`, the last PR head SHA, the run logs URL, and the
+status «нужен человек». If a run ends with a model timeout, an infrastructure
+failure, or `agent_failed`, a separate workflow step publishes the same summary
+without calling the model. The limit does not apply to `/oc` commands in regular
+issues.
 
 ### Auto-triage of new issues
 
@@ -84,14 +89,11 @@ issues, pull requests, and statuses, and its `GITHUB_TOKEN` has no write
 permissions. It checks out the repository with `persist-credentials: false` and
 `fetch-depth: 0`, uses Node 24.x and `@opencode/cli@2.5.1`, and runs the
 `deepseek/deepseek-flash` model with `DEEPSEEK_API_KEY`. A trusted preparation step
-uses the read-only token to save the PR title, body, review decision, conversation
-comments, submitted reviews, and inline review comments via `gh pr view --json`,
-`gh api repos/<owner>/<repo>/pulls/<number>/reviews`, and
-`gh api repos/<owner>/<repo>/pulls/<number>/comments` (both paginated), along with
-`gh pr diff`, `gh pr checks`, and every `#N` referenced in the PR context (resolved
-with `gh issue view --json` and falling back to `gh pr view --json` for pull requests)
-to `.opencode-review-context/`. This gives the reviewer approvals, requested changes,
-and line-level review notes. Shell access
+runs [`scripts/workflows/review-context.sh`](scripts/workflows/review-context.sh)
+with the read-only token to save the PR title, body, review decision, conversation
+comments, submitted reviews, inline review comments, diff, checks, and referenced
+`#N` context to `.opencode-review-context/`. This gives the reviewer approvals,
+requested changes, and line-level review notes. Shell access
 is denied entirely (`OPENCODE_CONFIG_CONTENT` denies `question`, `edit`,
 `webfetch`, `websearch`, and `shell` with no allowlist rules), so the agent cannot
 run arbitrary commands or mutate comments or reviews. The review runs with
@@ -99,10 +101,13 @@ run arbitrary commands or mutate comments or reviews. The review runs with
 and uploaded as the `opencode-review` artifact.
 
 The reviewer explicitly reads `AGENTS.md` and `REVIEW.md` (the booking rules from the
-specification and the required finding format), checks the specification, tickets,
-human approval, diff, and current CI state, and reports each confirmed defect with
-file, line, failure condition, and consequence, or explicitly states that none were
-found. It does not wait for CI, change files, commit, approve, merge, or post comments.
+specification and the required finding format), plus
+`docs/agents/workflow-review-checklist.md` when the diff touches
+`.github/workflows/` or `scripts/workflows/`. It checks the specification,
+tickets, human approval, diff, and current CI state, and reports each confirmed
+defect with file, line, failure condition, and consequence, or explicitly states
+that none were found. It does not wait for CI, change files, commit, approve, merge,
+or post comments.
 A separate `publish` job receives only `actions: read` and `pull-requests: write` with
 its own `GITHUB_TOKEN`, downloads the `opencode-review` artifact, and publishes the
 Markdown review with `gh pr comment`.
@@ -179,13 +184,14 @@ mise run web:e2e         # Playwright, against a live api + web + calendar_e2e
 mise run check:pre-push  # all checks except web:e2e (used by the pre-push hook)
 mise run contract:check  # regenerate the SDK and fail on drift from the commit
 mise run ci:lint         # jactionlint for workflows
+mise run ci:test         # offline fixture tests for workflow logic
 ```
 
 `mise run web:e2e` builds and starts the real API and web app on ports 8010/3010 against the `calendar_e2e` database, then runs the Playwright specs. It does not stub booking API responses. The first local run downloads Chromium and, if the system libraries are missing, unpacks them into the user cache. `mise run check` includes this browser test; the pre-push hook runs `mise run check:pre-push`, which is the same set without E2E, so pushing does not need a browser. The full `mise run check` stays in CI.
 
 `.github/workflows/check.yml` runs on `pull_request` and on pushes to `main` and
 `develop`. The `check` job runs `mise run check:pre-push` (lint, format, typecheck,
-tests, contract check, smoke and workflow lint). The separate `browser` job checks
+tests, contract check, smoke, workflow lint and workflow fixture tests). The separate `browser` job checks
 out the exact `pull_request.head.sha`, verifies `git rev-parse HEAD` matches it, runs
 Playwright with `PLAYWRIGHT_TRACE=on`, and always uploads the
 `browser-check-<sha>` artifact with Playwright traces and `result.json` containing

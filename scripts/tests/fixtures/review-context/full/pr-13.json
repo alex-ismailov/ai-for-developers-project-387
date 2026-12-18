@@ -1,0 +1,10 @@
+{
+  "number": 13,
+  "title": "Related pull request",
+  "body": "PR body text.",
+  "author": {
+    "login": "carol"
+  },
+  "state": "MERGED",
+  "comments": []
+}

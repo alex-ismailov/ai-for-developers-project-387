@@ -1,0 +1,29 @@
+[
+  [
+    {
+      "user": {
+        "login": "carol"
+      },
+      "state": "CHANGES_REQUESTED",
+      "submitted_at": "2026-12-18T11:00:00Z",
+      "body": "Needs changes referencing #13."
+    },
+    {
+      "user": {
+        "login": "mallory"
+      },
+      "state": "COMMENTED",
+      "submitted_at": "2026-12-18T11:30:00Z",
+      "body": ""
+    }
+  ],
+  [
+    {
+      "user": {
+        "login": "oscar"
+      },
+      "state": "APPROVED",
+      "submitted_at": "2026-12-18T11:45:00Z"
+    }
+  ]
+]

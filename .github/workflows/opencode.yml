@@ -54,35 +54,36 @@ jobs:
 
       - name: Check PR run limit
         id: limit
-        if: github.event_name == 'pull_request_review_comment' || github.event.issue.pull_request
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          IS_PR: ${{ github.event_name == 'pull_request_review_comment' || github.event.issue.pull_request != null }}
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
           MAX_REQUESTS: '3'
         run: |
           set -euo pipefail
-          head_sha="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.head.sha')"
-          echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
-          attempts="$(
-            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/opencode.yml/runs?per_page=100" \
-              | jq -s --arg title "opencode #$NUMBER" --argjson run_id "$RUN_ID" --argjson current_attempt "$RUN_ATTEMPT" '
-                  ([.[].workflow_runs[]
-                    | select(.id != $run_id)
-                    | select(.display_title == $title)
-                    | select(.status == "completed")
-                    | select(.conclusion != null and .conclusion != "skipped")
-                    | .run_attempt
-                   ] | add // 0) + $current_attempt
-                '
-          )"
-          echo "OpenCode attempts for PR #$NUMBER (including current attempt): $attempts"
-          if [ "$attempts" -gt "$MAX_REQUESTS" ]; then
-            echo "exhausted=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exhausted=false" >> "$GITHUB_OUTPUT"
+          # This step runs before checkout so AGENT_GITHUB_TOKEN is never
+          # exposed when the budget is exhausted. Fetch the shared script from
+          # the same default branch that provides this workflow file.
+          script_file="$RUNNER_TEMP/pr-run-limit.sh"
+          gh api "repos/$GITHUB_REPOSITORY/contents/scripts/workflows/pr-run-limit.sh" \
+            -H "Accept: application/vnd.github.raw+json" > "$script_file"
+          runs_file="$RUNNER_TEMP/opencode-runs.json"
+          limit_args=(
+            --is-pr "$IS_PR"
+            --number "$NUMBER"
+            --run-id "$RUN_ID"
+            --run-attempt "$RUN_ATTEMPT"
+            --max-requests "$MAX_REQUESTS"
+          )
+          if [ "$IS_PR" = "true" ]; then
+            head_sha="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.head.sha')"
+            echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/opencode.yml/runs?per_page=100" > "$runs_file"
+            limit_args+=(--runs-file "$runs_file")
           fi
+          bash "$script_file" "${limit_args[@]}"
 
       - name: Publish limit_exhausted
         if: steps.limit.outputs.exhausted == 'true'
@@ -109,6 +110,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.AGENT_GITHUB_TOKEN }}
+
+      - name: Install mise
+        id: mise
+        if: steps.limit.outputs.exhausted != 'true'
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         id: node
@@ -184,6 +190,7 @@ jobs:
           REJECT_OUTCOME: ${{ steps.reject_fork.outcome }}
           LIMIT_OUTCOME: ${{ steps.limit.outcome }}
           CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          MISE_OUTCOME: ${{ steps.mise.outcome }}
           NODE_OUTCOME: ${{ steps.node.outcome }}
           INSTALL_OUTCOME: ${{ steps.install_opencode.outcome }}
           SKILLS_OUTCOME: ${{ steps.install_skills.outcome }}
@@ -196,8 +203,8 @@ jobs:
             status="$(cat "$RUNNER_TEMP/opencode-status")"
           fi
           if [ "$status" = "success" ]; then
-            for outcome in "$REJECT_OUTCOME" "$LIMIT_OUTCOME" "$CHECKOUT_OUTCOME" "$NODE_OUTCOME" \
-              "$INSTALL_OUTCOME" "$SKILLS_OUTCOME" "$GIT_OUTCOME"; do
+            for outcome in "$REJECT_OUTCOME" "$LIMIT_OUTCOME" "$CHECKOUT_OUTCOME" "$MISE_OUTCOME" \
+              "$NODE_OUTCOME" "$INSTALL_OUTCOME" "$SKILLS_OUTCOME" "$GIT_OUTCOME"; do
               if [ "$outcome" = "failure" ] || [ "$outcome" = "cancelled" ]; then
                 status="infra"
                 break

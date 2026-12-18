@@ -1,0 +1,12 @@
+{
+  "total_count": 1,
+  "workflow_runs": [
+    {
+      "id": 7001,
+      "display_title": "opencode #29",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "run_attempt": 1
+    }
+  ]
+}

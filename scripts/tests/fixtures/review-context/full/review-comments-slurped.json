@@ -1,0 +1,47 @@
+[
+  [
+    {
+      "user": {
+        "login": "dave"
+      },
+      "path": "scripts/foo.sh",
+      "line": 42,
+      "original_line": 40,
+      "position": 7,
+      "created_at": "2026-12-18T12:00:00Z",
+      "body": "Inline comment with line."
+    },
+    {
+      "user": {
+        "login": "erin"
+      },
+      "path": "README.md",
+      "line": null,
+      "original_line": 15,
+      "position": 3,
+      "created_at": "2026-12-18T12:05:00Z",
+      "body": "Inline comment with original_line."
+    }
+  ],
+  [
+    {
+      "user": {
+        "login": "frank"
+      },
+      "path": "mise.toml",
+      "line": null,
+      "original_line": null,
+      "position": 9,
+      "created_at": "2026-12-18T12:10:00Z",
+      "body": "Inline comment with position."
+    },
+    {
+      "user": {
+        "login": "grace"
+      },
+      "path": "AGENTS.md",
+      "created_at": "2026-12-18T12:15:00Z",
+      "body": "Inline comment without location fields."
+    }
+  ]
+]

@@ -155,13 +155,17 @@ pnpm e2e
 description = "Lint GitHub Actions workflows"
 run = "jactionlint"
 
+[tasks."ci:test"]
+description = "Run offline fixture tests for GitHub workflow logic"
+run = "bash scripts/tests/test-workflow-logic.sh"
+
 [tasks.check]
 description = "Lint + format + typecheck + deps + smoke + e2e + workflows (API + web + CI)"
 depends = [
   "api:lint", "api:lock", "api:typecheck", "api:deps", "api:test",
   "contract:check",
   "web:lint", "web:typecheck", "web:test", "web:smoke", "web:e2e",
-  "ci:lint",
+  "ci:lint", "ci:test",
 ]
 
 # Pre-push has to work without a browser: the Playwright dependency install and
@@ -173,7 +177,7 @@ depends = [
   "api:lint", "api:lock", "api:typecheck", "api:deps", "api:test",
   "contract:check",
   "web:lint", "web:typecheck", "web:test", "web:smoke",
-  "ci:lint",
+  "ci:lint", "ci:test",
 ]
 
 [daemons.api]
