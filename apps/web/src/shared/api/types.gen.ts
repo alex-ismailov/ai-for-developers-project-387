@@ -21,6 +21,7 @@ export type Booking = {
     start: string;
     name: string;
     email: string;
+    topic?: string | null;
 };
 
 /**
@@ -41,6 +42,7 @@ export type BookingWithEventType = {
     start: string;
     name: string;
     email: string;
+    topic: string | null;
     eventType: BookingEventTypeSummary;
 };
 
@@ -84,6 +86,7 @@ export type BookingWritable = {
     start: string;
     name: string;
     email: string;
+    topic?: string | null;
 };
 
 /**
@@ -94,6 +97,7 @@ export type BookingWithEventTypeWritable = {
     start: string;
     name: string;
     email: string;
+    topic: string | null;
     eventType: BookingEventTypeSummary;
 };
 

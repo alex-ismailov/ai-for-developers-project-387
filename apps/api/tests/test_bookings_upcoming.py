@@ -29,6 +29,7 @@ def create_booking(
     start: str,
     name: str,
     email: str,
+    topic: str | None = None,
 ) -> None:
     response = client.post(
         "/api/v1/bookings",
@@ -37,6 +38,7 @@ def create_booking(
             "start": start,
             "name": name,
             "email": email,
+            **({"topic": topic} if topic is not None else {}),
         },
     )
     assert response.status_code == 201
@@ -54,6 +56,25 @@ def insert_past_booking(event_type_id: str) -> None:
                 end_at=start + timedelta(minutes=30),
                 name="Past Guest",
                 email="past@example.com",
+            )
+        )
+        session.commit()
+
+
+def insert_legacy_booking_without_topic(
+    event_type_id: str, booking_id: uuid.UUID, start: datetime
+) -> None:
+    """Simulate a booking created before the nullable topic migration/backfill:
+    the ORM column is `None`, exactly like a pre-existing row after upgrade."""
+    with Session(engine) as session:
+        session.add(
+            Booking(
+                id=booking_id,
+                event_type_id=uuid.UUID(event_type_id),
+                start=start,
+                end_at=start + timedelta(minutes=30),
+                name="Legacy Guest",
+                email="legacy@example.com",
             )
         )
         session.commit()
@@ -94,15 +115,44 @@ def test_upcoming_bookings_are_future_only_sorted_and_include_nested_type(
         "start",
         "name",
         "email",
+        "topic",
         "eventType",
     }
     assert first["name"] == "Ada Lovelace"
     assert first["email"] == "ada@example.com"
+    assert first["topic"] is None
     assert first["eventType"] == {
         "id": intro_call_id,
         "title": "Intro call",
         "durationMinutes": 15,
     }
+
+
+def test_upcoming_bookings_return_topic_and_null_for_legacy_rows(
+    client: TestClient, intro_call_id: str, project_review_id: str
+) -> None:
+    create_booking(
+        client,
+        intro_call_id,
+        "2026-03-31T13:00:00Z",
+        "Ada Lovelace",
+        "ada@example.com",
+        topic="Preparation",
+    )
+    insert_legacy_booking_without_topic(
+        project_review_id,
+        uuid.UUID("55555555-5555-5555-5555-555555555555"),
+        datetime(2026, 3, 31, 15, 0, tzinfo=UTC),
+    )
+
+    response = client.get("/api/v1/bookings")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [(booking["name"], booking["topic"]) for booking in body] == [
+        ("Ada Lovelace", "Preparation"),
+        ("Legacy Guest", None),
+    ]
 
 
 def test_upcoming_bookings_empty_when_none_are_future(

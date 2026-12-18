@@ -1,8 +1,9 @@
 """Booking model (spec #12, "Сущности и данные" / "Правила занятости и конфликтов").
 
 A booking stores the guest's chosen slot: `start` plus the event type's
-`duration_minutes` as a materialized `end_at` column. `end_at` is NOT part of
-the public API (`{id, eventTypeId, start, name, email}`) but MUST be a real,
+`duration_minutes` as a materialized `end_at` column, plus an optional
+guest-provided `topic`. `end_at` is NOT part of the public API
+(`{id, eventTypeId, start, name, email, topic}`) but MUST be a real,
 stored column so the `EXCLUDE USING gist (tstzrange(start, end_at, '[)') WITH &&)`
 constraint can reject overlapping intervals at the database level, even across
 concurrent inserts (spec #12: "пересечение запрещено декларативно на уровне БД").
@@ -42,6 +43,7 @@ class Booking(SQLModel, table=True):
     end_at: datetime = Field(sa_type=UTCDateTime)
     name: str
     email: str
+    topic: str | None = Field(default=None)
 
 
 class BookingCreate(SQLModel):
@@ -60,10 +62,11 @@ class BookingCreate(SQLModel):
     start: str
     name: str
     email: str
+    topic: str | None = None
 
 
 class BookingRead(SQLModel):
-    """`POST /bookings` response (spec #12: `{id, eventTypeId, start, name, email}`).
+    """`POST /bookings` response (`{id, eventTypeId, start, name, email, topic}`).
 
     Deliberately omits `end_at` (spec: "Booking без end в API").
     """
@@ -75,6 +78,7 @@ class BookingRead(SQLModel):
     start: datetime
     name: str
     email: str
+    topic: str | None = None
 
 
 class BookingEventTypeSummary(SQLModel):
@@ -92,8 +96,8 @@ class BookingEventTypeSummary(SQLModel):
 
 
 class BookingWithEventType(SQLModel):
-    """`GET /bookings` row (spec #12: "элемент `{id, eventTypeId, start, name,
-    email, eventType: {id, title, durationMinutes}}`").
+    """`GET /bookings` row (`{id, eventTypeId, start, name, email, topic,
+    eventType: {id, title, durationMinutes}}`).
     """
 
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)  # ty: ignore[invalid-assignment]
@@ -103,4 +107,5 @@ class BookingWithEventType(SQLModel):
     start: datetime
     name: str
     email: str
+    topic: str | None = None
     event_type: BookingEventTypeSummary
