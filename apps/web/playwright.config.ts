@@ -30,6 +30,9 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
     timezoneId: GUEST_TIME_ZONE,
+    // CI's separated browser job enables traces so every run, including a
+    // passing one, produces trace artifacts next to the Playwright results.
+    trace: process.env.PLAYWRIGHT_TRACE === 'on' ? 'on' : 'off',
   },
   webServer: [
     {
