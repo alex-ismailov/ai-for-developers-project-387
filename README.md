@@ -23,6 +23,11 @@ cp .env.example .env
 
 ## OpenCode agent in GitHub Actions
 
+Portable setup and verification checklist for a new project:
+[docs/agents/github-automation-playbook.md](docs/agents/github-automation-playbook.md).
+Workflow files in `.github/workflows/` are the source of truth for YAML and
+run-limit/review-context logic.
+
 The `.github/workflows/opencode.yml` workflow is triggered by comments:
 
 - `issue_comment` of type `created` — the `/oc` and `/opencode` commands in an issue or PR;

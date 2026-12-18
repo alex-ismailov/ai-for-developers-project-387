@@ -111,6 +111,11 @@ jobs:
         with:
           token: ${{ secrets.AGENT_GITHUB_TOKEN }}
 
+      - name: Install mise
+        id: mise
+        if: steps.limit.outputs.exhausted != 'true'
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         id: node
         if: steps.limit.outputs.exhausted != 'true'
@@ -185,6 +190,7 @@ jobs:
           REJECT_OUTCOME: ${{ steps.reject_fork.outcome }}
           LIMIT_OUTCOME: ${{ steps.limit.outcome }}
           CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          MISE_OUTCOME: ${{ steps.mise.outcome }}
           NODE_OUTCOME: ${{ steps.node.outcome }}
           INSTALL_OUTCOME: ${{ steps.install_opencode.outcome }}
           SKILLS_OUTCOME: ${{ steps.install_skills.outcome }}
@@ -197,8 +203,8 @@ jobs:
             status="$(cat "$RUNNER_TEMP/opencode-status")"
           fi
           if [ "$status" = "success" ]; then
-            for outcome in "$REJECT_OUTCOME" "$LIMIT_OUTCOME" "$CHECKOUT_OUTCOME" "$NODE_OUTCOME" \
-              "$INSTALL_OUTCOME" "$SKILLS_OUTCOME" "$GIT_OUTCOME"; do
+            for outcome in "$REJECT_OUTCOME" "$LIMIT_OUTCOME" "$CHECKOUT_OUTCOME" "$MISE_OUTCOME" \
+              "$NODE_OUTCOME" "$INSTALL_OUTCOME" "$SKILLS_OUTCOME" "$GIT_OUTCOME"; do
               if [ "$outcome" = "failure" ] || [ "$outcome" = "cancelled" ]; then
                 status="infra"
                 break
