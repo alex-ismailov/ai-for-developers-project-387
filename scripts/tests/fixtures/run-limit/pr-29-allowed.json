@@ -1,0 +1,19 @@
+{
+  "total_count": 2,
+  "workflow_runs": [
+    {
+      "id": 2001,
+      "display_title": "opencode #29",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 2
+    },
+    {
+      "id": 2002,
+      "display_title": "opencode #29",
+      "status": "completed",
+      "conclusion": "skipped",
+      "run_attempt": 5
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Offline test double for the subset of `gh` used by review-context.sh.
+set -euo pipefail
+
+: "${GH_FIXTURE_DIR:?GH_FIXTURE_DIR is required}"
+: "${GH_MAIN_PR:?GH_MAIN_PR is required}"
+
+if [ -n "${GH_CALL_LOG:-}" ]; then
+  printf '%s\n' "$*" >> "$GH_CALL_LOG"
+fi
+
+cmd="${1:-}"
+shift || true
+
+case "$cmd" in
+  api)
+    endpoint=""
+    for arg in "$@"; do
+      endpoint="$arg"
+    done
+    case "$endpoint" in
+      */pulls/*/reviews)
+        cat "$GH_FIXTURE_DIR/reviews-slurped.json"
+        ;;
+      */pulls/*/comments)
+        cat "$GH_FIXTURE_DIR/review-comments-slurped.json"
+        ;;
+      *)
+        echo "fake gh: unexpected api endpoint: $endpoint" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+  pr)
+    sub="${1:-}"
+    shift || true
+    case "$sub" in
+      view)
+        number="${1:-}"
+        if [ "$number" = "$GH_MAIN_PR" ] && [ -f "$GH_FIXTURE_DIR/pr.json" ]; then
+          cat "$GH_FIXTURE_DIR/pr.json"
+        elif [ -f "$GH_FIXTURE_DIR/pr-$number.json" ]; then
+          cat "$GH_FIXTURE_DIR/pr-$number.json"
+        else
+          exit 1
+        fi
+        ;;
+      diff)
+        number="${1:-}"
+        if [ "$number" = "$GH_MAIN_PR" ] && [ -f "$GH_FIXTURE_DIR/diff.patch" ]; then
+          cat "$GH_FIXTURE_DIR/diff.patch"
+        else
+          exit 1
+        fi
+        ;;
+      checks)
+        number="${1:-}"
+        if [ "$number" = "$GH_MAIN_PR" ] && [ -f "$GH_FIXTURE_DIR/checks.txt" ]; then
+          cat "$GH_FIXTURE_DIR/checks.txt"
+          exit "${GH_CHECKS_EXIT:-0}"
+        fi
+        exit 1
+        ;;
+      *)
+        echo "fake gh: unexpected pr subcommand: $sub" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+  issue)
+    sub="${1:-}"
+    shift || true
+    case "$sub" in
+      view)
+        number="${1:-}"
+        if [ -f "$GH_FIXTURE_DIR/issue-$number.json" ]; then
+          cat "$GH_FIXTURE_DIR/issue-$number.json"
+        else
+          exit 1
+        fi
+        ;;
+      *)
+        echo "fake gh: unexpected issue subcommand: $sub" >&2
+        exit 2
+        ;;
+    esac
+    ;;
+  *)
+    echo "fake gh: unexpected command: $cmd" >&2
+    exit 2
+    ;;
+esac

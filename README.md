@@ -179,13 +179,14 @@ mise run web:e2e         # Playwright, against a live api + web + calendar_e2e
 mise run check:pre-push  # all checks except web:e2e (used by the pre-push hook)
 mise run contract:check  # regenerate the SDK and fail on drift from the commit
 mise run ci:lint         # jactionlint for workflows
+mise run ci:test         # offline fixture tests for workflow logic
 ```
 
 `mise run web:e2e` builds and starts the real API and web app on ports 8010/3010 against the `calendar_e2e` database, then runs the Playwright specs. It does not stub booking API responses. The first local run downloads Chromium and, if the system libraries are missing, unpacks them into the user cache. `mise run check` includes this browser test; the pre-push hook runs `mise run check:pre-push`, which is the same set without E2E, so pushing does not need a browser. The full `mise run check` stays in CI.
 
 `.github/workflows/check.yml` runs on `pull_request` and on pushes to `main` and
 `develop`. The `check` job runs `mise run check:pre-push` (lint, format, typecheck,
-tests, contract check, smoke and workflow lint). The separate `browser` job checks
+tests, contract check, smoke, workflow lint and workflow fixture tests). The separate `browser` job checks
 out the exact `pull_request.head.sha`, verifies `git rev-parse HEAD` matches it, runs
 Playwright with `PLAYWRIGHT_TRACE=on`, and always uploads the
 `browser-check-<sha>` artifact with Playwright traces and `result.json` containing

@@ -1,0 +1,18 @@
+{
+  "number": 12,
+  "title": "Original specification",
+  "body": "Issue body text.",
+  "author": {
+    "login": "alice"
+  },
+  "state": "OPEN",
+  "comments": [
+    {
+      "author": {
+        "login": "bob"
+      },
+      "createdAt": "2026-12-17T09:00:00Z",
+      "body": "Issue comment."
+    }
+  ]
+}
