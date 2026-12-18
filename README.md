@@ -58,6 +58,30 @@ The job has `issues: write` and uses `GH_TOKEN` from `GITHUB_TOKEN`, so issues a
 comments created by the agent do not trigger another workflow run. Specs and tickets
 created by `to-spec` and `to-tickets` carry `ready-for-agent` and are not triaged again.
 
+### Independent pull request review
+
+The `.github/workflows/opencode-review.yml` workflow runs on `pull_request` of types
+`opened`, `synchronize`, `reopened`, and `ready_for_review`. It reviews only non-draft
+pull requests from this repository authored by the owner. Runs use the concurrency
+group `opencode-review-<PR number>` with `cancel-in-progress: true`, so a new push
+cancels an outdated review. The job times out after 15 minutes, CLI installation after
+2 minutes, and the review step after 600 seconds.
+
+The job has read access to contents, issues, actions, checks, and statuses, plus
+`pull-requests: write` to publish the review. It checks out the repository with
+`persist-credentials: false` and `fetch-depth: 0`, uses Node 24.x and
+`@opencode/cli@2.5.1`, and runs the `deepseek/deepseek-flash` model with
+`DEEPSEEK_API_KEY`. The agent may only inspect the PR, issues, runs, review comments,
+and git state: `OPENCODE_CONFIG_CONTENT` denies `edit` and `shell` and allows only
+`gh pr view/diff/checks`, `gh issue view`, `gh run view`, `gh api` for comments and
+reviews, and `git diff/log/show/status`.
+
+The reviewer reads `AGENTS.md` and `REVIEW.md`, checks the specification, tickets,
+human approval, diff, and current CI state, and reports each confirmed defect with
+file, line, failure condition, and consequence, or explicitly states that none were
+found. It does not wait for CI, change files, commit, approve, merge, or post comments;
+a separate step publishes its Markdown review with `gh pr comment`.
+
 ## Prerequisites
 
 - [mise](https://mise.jdx.dev/) — installs Node 24, pnpm, Python, uv, hk and gh from `mise.toml`.
