@@ -17,6 +17,7 @@ import { Button } from '@/shared/ui/Button';
 import { Card, CardBody, CardTitle } from '@/shared/ui/Card';
 import { Form } from '@/shared/ui/Form';
 import { FormInputField } from '@/shared/ui/FormInputField';
+import { FormTextareaField } from '@/shared/ui/FormTextareaField';
 import { Link } from '@/shared/ui/Link';
 import { PageContainer } from '@/shared/ui/PageContainer';
 import { Skeleton } from '@/shared/ui/Skeleton';
@@ -30,12 +31,24 @@ interface BookingFormProps {
 interface BookingFormValues {
   name: string;
   email: string;
+  topic: string;
 }
 
-const buildSchema = (messages: { nameRequired: string; emailRequired: string; emailInvalid: string }) =>
+export const MAX_TOPIC_LENGTH = 200;
+
+const buildSchema = (messages: {
+  nameRequired: string;
+  emailRequired: string;
+  emailInvalid: string;
+  topicMax: string;
+}) =>
   z.object({
     name: z.string().trim().min(1, messages.nameRequired),
     email: z.string().trim().min(1, messages.emailRequired).pipe(z.email(messages.emailInvalid)),
+    topic: z
+      .string()
+      .trim()
+      .refine(value => [...value].length <= MAX_TOPIC_LENGTH, messages.topicMax),
   });
 
 export const BookingForm = ({ eventType, start }: BookingFormProps) => {
@@ -52,19 +65,22 @@ export const BookingForm = ({ eventType, start }: BookingFormProps) => {
     nameRequired: t('validation.nameRequired'),
     emailRequired: t('validation.emailRequired'),
     emailInvalid: t('validation.emailInvalid'),
+    topicMax: t('validation.topicMax', { max: MAX_TOPIC_LENGTH }),
   });
 
   const methods = useForm<BookingFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', email: '' },
+    defaultValues: { name: '', email: '', topic: '' },
   });
 
   const onSubmit = async (values: BookingFormValues) => {
+    const topic = values.topic.trim();
     const result = await createBooking({
       eventTypeId: eventType.id,
       start,
       name: values.name,
       email: values.email,
+      ...(topic ? { topic } : {}),
     });
 
     if (result.error) {
@@ -123,6 +139,7 @@ export const BookingForm = ({ eventType, start }: BookingFormProps) => {
                 <Form methods={methods} onSubmit={onSubmit}>
                   <FormInputField<BookingFormValues> name='name' label={t('fields.name')} />
                   <FormInputField<BookingFormValues> name='email' type='email' label={t('fields.email')} />
+                  <FormTextareaField<BookingFormValues> name='topic' label={t('fields.topic')} rows={2} />
                   <div className='flex-x gap-4'>
                     <Button type='submit' color='primary' disabled={methods.formState.isSubmitting}>
                       {t('confirm')}

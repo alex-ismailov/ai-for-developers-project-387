@@ -49,6 +49,23 @@ EXCLUSION_VIOLATION_SQLSTATE = "23P01"
 # checks) is the authoritative email check, matching FastAPI's own validation.
 _email_validator = TypeAdapter(EmailStr)
 
+MAX_TOPIC_LENGTH = 200
+
+
+def _normalize_topic(value: str | None) -> str | None:
+    if value is None:
+        return None
+    topic = value.strip()
+    if not topic:
+        return None
+    if len(topic) > MAX_TOPIC_LENGTH:
+        raise ApiError(
+            422,
+            "INVALID_FIELD",
+            f"'topic' must be at most {MAX_TOPIC_LENGTH} characters.",
+        )
+    return topic
+
 
 @router.post("/bookings", status_code=201)
 def create_booking(body: BookingCreate, session: SessionDep) -> BookingRead:
@@ -106,6 +123,8 @@ def create_booking(body: BookingCreate, session: SessionDep) -> BookingRead:
             422, "INVALID_FIELD", "'email' must be a valid address."
         ) from exc
 
+    topic = _normalize_topic(body.topic)
+
     # Bookings overlapping the day drive both the conflict and off-step checks.
     day_end = day_start + timedelta(days=1)
     booked = load_booked_intervals(session, day_start, day_end)
@@ -128,6 +147,7 @@ def create_booking(body: BookingCreate, session: SessionDep) -> BookingRead:
         end_at=end,
         name=body.name.strip(),
         email=body.email,
+        topic=topic,
     )
     session.add(booking)
     try:
@@ -148,6 +168,7 @@ def create_booking(body: BookingCreate, session: SessionDep) -> BookingRead:
         start=booking.start,
         name=booking.name,
         email=booking.email,
+        topic=booking.topic,
     )
 
 
@@ -173,6 +194,7 @@ def list_bookings(session: SessionDep) -> list[BookingWithEventType]:
             start=booking.start,
             name=booking.name,
             email=booking.email,
+            topic=booking.topic,
             event_type=BookingEventTypeSummary(
                 id=event_type.id,
                 title=event_type.title,

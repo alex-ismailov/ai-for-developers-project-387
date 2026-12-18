@@ -6,6 +6,7 @@ export const bookConfirm = {
   fields: {
     name: 'Name',
     email: 'Email',
+    topic: 'Conversation topic',
   },
   confirm: 'Confirm booking',
   change: 'Change time',
@@ -16,5 +17,6 @@ export const bookConfirm = {
     nameRequired: 'Please enter your name.',
     emailRequired: 'Please enter your email.',
     emailInvalid: 'Please enter a valid email address.',
+    topicMax: 'Topic must be at most {max} characters.',
   },
 };
