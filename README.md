@@ -258,7 +258,11 @@ secret.
 
 Публичный сервис первого проекта: https://calendar-production-19b96f6b.up.railway.app
 
-Приложение — один Docker-образ. Next.js слушает `$PORT`, API — `127.0.0.1:8000`. База — Neon Postgres; `DATABASE_URL` задаётся в Railway Variables и не коммитится. Миграции применяются pre-deploy command `alembic upgrade head`.
+Приложение — один Docker-образ, который собирается из корневого `Dockerfile` в две стадии. Builder на `mise` ставит закреплённые в `mise.lock` Python, Node, `uv`, `pnpm` и все зависимости, собирает Next.js в standalone-режиме и создаёт production-виртуальное окружение API. Runtime — минимальный `debian:trixie-slim` только с production-кодом API, миграциями и Alembic-конфигом, production-виртуальным окружением, standalone-сервером Next.js, entrypoint и нужными системными библиотеками; `mise`, `uv`, `pnpm`, компиляторы, кэши, dev-зависимости, тесты, документация и dev-конфиги в образ не попадают. Контейнер запускается под non-root пользователем `app` (UID/GID 1000), базовые образы закреплены по digest.
+
+В runtime через `tini`/entrypoint поднимаются API и standalone-web: Next.js слушает `$PORT` (по умолчанию 3000), API — `127.0.0.1:8000`. Абсолютные пути `/app/apps/api` и `/app/apps/api/.venv` сохранены, поэтому pre-deploy command `alembic upgrade head` и остальные настройки Railway-сервиса менять не нужно. База — Neon Postgres; `DATABASE_URL` задаётся в Railway Variables и не коммитится.
+
+Проверить production-образ локально: `mise run image:check`. Задача собирает образ и запускает `scripts/check-production-image.sh`: проверяет инварианты `Dockerfile`/`.dockerignore`, состав runtime, отсутствие dev-путей и dev-зависимостей, non-root UID 1000, офлайн `alembic` и импорты API, а также smoke-запуск штатного entrypoint с ожиданием `/health` через Next.js. Нужен Docker daemon, поэтому задача не входит в `mise run check` и `mise run check:pre-push` (в devcontainer Docker нет). В CI тот же скрипт запускает отдельный workflow `image` (`.github/workflows/image.yml`), который через нативный `paths-ignore` пропускает заведомо не-runtime изменения.
 
 Данные хранятся в Neon и при перезапуске контейнера не сбрасываются. База создаётся пустой; типы встреч создаются через интерфейс владельца.
 
