@@ -159,6 +159,24 @@ dockerignore_matches() {
   return 1
 }
 
+# Evaluates ordered .dockerignore rules against a context-relative path.
+dockerignore_includes() {
+  local path="$1"
+  shift
+  local included=0 rule pattern
+  for rule in "$@"; do
+    if [[ "$rule" == !* ]]; then
+      pattern="${rule#!}"
+      if dockerignore_matches "$pattern" "$path"; then
+        included=1
+      fi
+    elif dockerignore_matches "$rule" "$path"; then
+      included=0
+    fi
+  done
+  [ "$included" -eq 1 ]
+}
+
 check_dockerignore() {
   local dockerignore="$repo_root/.dockerignore"
   if [ ! -f "$dockerignore" ]; then
@@ -210,6 +228,7 @@ check_dockerignore() {
     "apps/web/tsconfig.json"
     "apps/web/app"
     "apps/web/src"
+    "apps/web/scripts/prepare-standalone.mjs"
     "scripts/docker-entrypoint.sh"
   )
   if [ -d "$repo_root/apps/web/public" ]; then
@@ -243,37 +262,15 @@ check_dockerignore() {
 
   local -a missing_required=()
   local -a included_forbidden=()
-  local path rule pattern included
+  local path
   for path in "${required_inputs[@]}"; do
-    included=0
-    for rule in "${rules[@]}"; do
-      if [[ "$rule" == !* ]]; then
-        pattern="${rule#!}"
-        if dockerignore_matches "$pattern" "$path"; then
-          included=1
-        fi
-      elif dockerignore_matches "$rule" "$path"; then
-        included=0
-      fi
-    done
-    if [ "$included" -ne 1 ]; then
+    if ! dockerignore_includes "$path" "${rules[@]}"; then
       missing_required+=("$path")
     fi
   done
 
   for path in "${must_ignore[@]}"; do
-    included=0
-    for rule in "${rules[@]}"; do
-      if [[ "$rule" == !* ]]; then
-        pattern="${rule#!}"
-        if dockerignore_matches "$pattern" "$path"; then
-          included=1
-        fi
-      elif dockerignore_matches "$rule" "$path"; then
-        included=0
-      fi
-    done
-    if [ "$included" -eq 1 ]; then
+    if dockerignore_includes "$path" "${rules[@]}"; then
       included_forbidden+=("$path")
     fi
   done
@@ -321,6 +318,10 @@ if ! jq -e '.devDependencies | type == "object"' "$web_package_json" >/dev/null;
   exit 1
 fi
 node_dev_deps="$(jq -r '.devDependencies | keys[]' "$web_package_json")"
+if [ -z "$node_dev_deps" ]; then
+  printf 'Cannot derive a non-empty devDependencies list from %s\n' "$web_package_json" >&2
+  exit 1
+fi
 
 container_static_script="$(cat <<'CONTAINER_SCRIPT'
 set -u
@@ -501,6 +502,12 @@ if [ -x "$venv_python" ]; then
 fi
 
 web_node_modules="$web_dir/node_modules"
+if [ ! -d "$web_node_modules" ]; then
+  fail "web node_modules missing in runtime: $web_node_modules"
+fi
+if [ -z "${NODE_DEV_DEPS:-}" ]; then
+  fail "NODE_DEV_DEPS is empty; cannot verify absence of Node dev dependencies"
+fi
 if [ -d "$web_node_modules" ] && [ -n "${NODE_DEV_DEPS:-}" ]; then
   bin_dirs=()
   while IFS= read -r bin_dir; do
