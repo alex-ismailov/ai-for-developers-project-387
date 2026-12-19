@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "next dev --port 3000 --hostname 0.0.0.0",
     "dev:all": "concurrently --kill-others --names api,web \"cd ../api && uv run fastapi dev --host 0.0.0.0 --port 8000\" \"pnpm dev\"",
-    "build": "next build",
-    "start": "next start --port 3000 --hostname 0.0.0.0",
+    "build": "node ./scripts/with-next-env.mjs 'next build && node ./scripts/prepare-standalone.mjs'",
+    "start": "node .next/standalone/server.js",
     "lint": "oxlint && steiger ./src && steiger ./app",
     "format": "oxfmt",
     "format:check": "oxfmt --check",

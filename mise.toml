@@ -151,6 +151,12 @@ fi
 pnpm e2e
 '''
 
+# Local production-image verification needs a Docker daemon, so it stays out
+# of `check` / `check:pre-push` (the devcontainer has no Docker daemon).
+[tasks."image:check"]
+description = "Build the production image and verify its runtime contract"
+run = "docker build --tag calendar-production:check . && scripts/check-production-image.sh calendar-production:check"
+
 [tasks."ci:lint"]
 description = "Lint GitHub Actions workflows"
 run = "jactionlint"
