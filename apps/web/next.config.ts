@@ -4,6 +4,9 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin('./src/shared/i18n/request.ts');
 
 const nextConfig: NextConfig = {
+  // Production and tests run the emitted standalone server directly; the build
+  // script copies static assets into the standalone directory.
+  output: 'standalone',
   // `mise run check` runs `web:smoke` and `web:e2e` concurrently; both run
   // `next build`. A separate dist dir keeps their builds from locking the
   // same `.next/` directory.
