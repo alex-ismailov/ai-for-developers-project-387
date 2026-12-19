@@ -23,6 +23,9 @@ on:
       - 'apps/web/playwright.config.ts'
       - 'apps/web/vitest.config.ts'
       - 'apps/web/openapi-ts.config.ts'
+      - 'skills-lock.json'
+      - 'release-please-config.json'
+      - '.release-please-manifest.json'
       - '**.md'
   pull_request:
     paths-ignore:
@@ -43,6 +46,9 @@ on:
       - 'apps/web/playwright.config.ts'
       - 'apps/web/vitest.config.ts'
       - 'apps/web/openapi-ts.config.ts'
+      - 'skills-lock.json'
+      - 'release-please-config.json'
+      - '.release-please-manifest.json'
       - '**.md'
 
 permissions: {}

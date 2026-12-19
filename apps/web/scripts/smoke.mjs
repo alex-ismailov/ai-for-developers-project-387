@@ -33,6 +33,7 @@ await run('pnpm', ['build'], {
 });
 
 const serverPath = resolve(webDir, distDir, 'standalone', 'server.js');
+let serverError = null;
 const server = spawn(process.execPath, [serverPath], {
   cwd: webDir,
   env: {
@@ -44,10 +45,19 @@ const server = spawn(process.execPath, [serverPath], {
   },
   stdio: 'inherit',
 });
+server.on('error', error => {
+  serverError = error;
+});
+
+const serverExited = () =>
+  serverError !== null || server.pid === undefined || server.exitCode !== null || server.signalCode !== null;
 
 const waitForOk = async () => {
   for (let attempt = 0; attempt < 60; attempt += 1) {
-    if (server.exitCode !== null || server.signalCode !== null) {
+    if (serverError !== null) {
+      throw new Error(`smoke: standalone server failed to start: ${serverError.message}`);
+    }
+    if (serverExited()) {
       throw new Error(`smoke: standalone server exited before / was ready (${server.exitCode ?? server.signalCode})`);
     }
     try {
@@ -62,13 +72,16 @@ const waitForOk = async () => {
 };
 
 const stopServer = async () => {
-  if (server.exitCode !== null || server.signalCode !== null) {
+  if (serverExited()) {
     return;
   }
-  const exited = new Promise(resolve => server.once('exit', resolve));
+  const exited = new Promise(resolve => {
+    server.once('exit', resolve);
+    server.once('error', resolve);
+  });
   server.kill('SIGTERM');
   const timer = setTimeout(() => {
-    if (server.exitCode === null && server.signalCode === null) {
+    if (!serverExited()) {
       server.kill('SIGKILL');
     }
   }, 5000);

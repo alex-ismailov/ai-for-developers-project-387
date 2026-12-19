@@ -89,20 +89,24 @@ start_web() {
   web_pid=$!
 }
 
+fail_if_api_exited() {
+  if kill -0 "$api_pid" 2>/dev/null; then
+    return 0
+  fi
+  local status=0
+  wait "$api_pid" 2>/dev/null || status=$?
+  if [ "$status" -eq 0 ]; then
+    status=1
+  fi
+  fail "$status" "API process exited before becoming ready"
+}
+
 wait_for_api() {
   local ready=0
-  local status
   local attempt=0
   while [ "$attempt" -lt 60 ]; do
     attempt=$((attempt + 1))
-    if ! kill -0 "$api_pid" 2>/dev/null; then
-      status=0
-      wait "$api_pid" 2>/dev/null || status=$?
-      if [ "$status" -eq 0 ]; then
-        status=1
-      fi
-      fail "$status" "API process exited before becoming ready"
-    fi
+    fail_if_api_exited
     if (cd "$API_DIR" && .venv/bin/python -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=1)' >/dev/null 2>&1); then
       ready=1
       break
@@ -110,26 +114,19 @@ wait_for_api() {
     sleep 0.5
   done
   if [ "$ready" -ne 1 ]; then
-    if ! kill -0 "$api_pid" 2>/dev/null; then
-      status=0
-      wait "$api_pid" 2>/dev/null || status=$?
-      if [ "$status" -eq 0 ]; then
-        status=1
-      fi
-      fail "$status" "API process exited before becoming ready"
-    fi
+    fail_if_api_exited
     fail 1 "API did not become ready at http://${API_HOST}:${API_PORT}/health"
   fi
 }
 
 start_api
-wait_for_api
-start_web
-
-# Both child PIDs are recorded above before traps are installed.
+# api_pid is recorded and web_pid is still empty before traps are installed, so
+# signals or failures during the API readiness wait are cleaned up.
 trap cleanup_on_exit EXIT
 trap on_term TERM
 trap on_int INT
+wait_for_api
+start_web
 
 status=0
 wait -n "$api_pid" "$web_pid" || status=$?

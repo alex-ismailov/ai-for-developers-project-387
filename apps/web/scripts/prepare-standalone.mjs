@@ -25,8 +25,9 @@ rmSync(staticDestination, { recursive: true, force: true });
 mkdirSync(dirname(staticDestination), { recursive: true });
 cpSync(staticSource, staticDestination, { recursive: true });
 
-// `public` is optional in this app; copy it only when it exists.
+// `public` is optional in this app; copy it only when it exists and always
+// remove any stale copy so incremental builds do not keep deleted assets.
+rmSync(publicDestination, { recursive: true, force: true });
 if (existsSync(publicSource)) {
-  rmSync(publicDestination, { recursive: true, force: true });
   cpSync(publicSource, publicDestination, { recursive: true });
 }
