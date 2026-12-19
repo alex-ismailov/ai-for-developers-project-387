@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.0](https://github.com/alex-ismailov/ai-for-developers-project-387/compare/web-v0.5.0...web-v0.6.0) (2026-12-19)
+
+
+### Features
+
+* [[#40](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/40)] build and run web in standalone mode ([#41](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/41)) ([3ab457e](https://github.com/alex-ismailov/ai-for-developers-project-387/commit/3ab457ed7e6b49ac62eef51b31aeed788778b746))
+* [[#40](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/40)] minimal production image ([3253781](https://github.com/alex-ismailov/ai-for-developers-project-387/commit/325378142b423138c341b8a95c89b097eea78b0d))
+* [[#40](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/40)] minimal production image ([a1c40be](https://github.com/alex-ismailov/ai-for-developers-project-387/commit/a1c40be34e19f4a282c9432855b4e7d8e83762d1))
+
+
+### Bug Fixes
+
+* [[#40](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/40)] address production image review findings ([#40](https://github.com/alex-ismailov/ai-for-developers-project-387/issues/40)) ([9ad5810](https://github.com/alex-ismailov/ai-for-developers-project-387/commit/9ad5810e9bb3539e92f229e2141d9fa484bf856f))
+
 ## [0.5.0](https://github.com/alex-ismailov/ai-for-developers-project-387/compare/web-v0.4.0...web-v0.5.0) (2026-12-18)
 
 
